@@ -1,8 +1,8 @@
 (() => {
   'use strict';
-  const projectUrl = 'https://thfquebauiygbmfxhypk.supabase.co';
-  const publishableKey = 'sb_publishable_IfOiosx75f6v-_Te9fpv-w_UsPIO8_M';
-  const storageKey = 'uaulingo-supabase-session-v1';
+  const projectUrl = 'https://wlrhefombygibmnluqck.supabase.co';
+  const publishableKey = 'sb_publishable_LI-_haPjLOssbXc39PcUpg_OGxCPCJ0';
+  const storageKey = 'uaulingo-black26-session-v1';
   let refreshPromise = null;
 
   const read = () => { try { return JSON.parse(sessionStorage.getItem(storageKey)); } catch { return null; } };
@@ -19,7 +19,7 @@
     try {
       response = await fetch(projectUrl + path, {
         ...options,
-        headers: { apikey: publishableKey, 'Content-Type': 'application/json', ...options.headers }
+        headers: { apikey: publishableKey, 'Content-Type': 'application/json', ...(path.startsWith('/rest/v1/') ? { 'Accept-Profile': 'uaulingo', 'Content-Profile': 'uaulingo' } : {}), ...options.headers }
       });
     } catch {
       throw new Error('Sem conexão com o Supabase. Confira a internet e tente novamente.');
