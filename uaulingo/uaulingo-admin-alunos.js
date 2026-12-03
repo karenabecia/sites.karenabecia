@@ -121,7 +121,7 @@
       const [released,definitions,ledger,implementations,termAcceptances,studyDiagnoses,studyProgress]=await Promise.all([
         api.table('uaulingo_student_achievements',`?select=achievement_id,released_at&student_id=eq.${u.id}`),
         api.table('uaulingo_achievements','?select=id,title,certificate_enabled,certificate_image_path'),
-        api.table('uaulingo_xp_ledger',`?select=id,implementation_id,source,xp,reason,created_at&student_id=eq.${u.id}&order=created_at.desc`),
+        api.table('uaulingo_xp_ledger',`?select=id,implementation_id,source,xp,reason,created_at,awarded_by,reverses_xp_id&student_id=eq.${u.id}&order=created_at.desc`),
         api.table('uaulingo_implementations','?select=id,title,challenge&order=implementation_number.asc'),
         api.table('uaulingo_term_acceptances',`?select=accepted_at,document_version&student_id=eq.${u.id}&document_version=eq.2026-11-10&limit=1`),
         api.table('uaulingo_study_diagnoses',`?select=result_key,completed_at&student_id=eq.${u.id}&order=completed_at.desc&limit=5`),
@@ -147,6 +147,12 @@
       achievements: Array.isArray(u.achievements) ? u.achievements : (demoDetails[u.id]?.achievements || [])
     };
     const list = (rows, renderRow, empty) => rows.length ? `<ul class="activity-list">${rows.map(renderRow).join('')}</ul>` : `<p class="empty-detail">${empty}</p>`;
+    const reversed = new Set((u.ledger||[]).map(row=>row.reverses_xp_id).filter(Boolean));
+    const pointsHistory = list(u.ledger||[], row=>{
+      const points=Number(row.xp), isReversed=reversed.has(row.id);
+      const canReverse=staffRole==='admin'&&row.source==='bonus'&&row.awarded_by&&points>0&&!isReversed;
+      return `<li><span class="activity-dot purple-dot"></span><span><strong> ${points>0?'+':''}${esc(points)} XP · ${esc(row.reason||row.source)}</strong><small>${esc(displayDate(row.created_at))}${isReversed?' · Estornado':''}</small></span>${canReverse?`<button class="btn small soft" type="button" data-xp-adjust="${esc(row.id)}" data-user="${esc(u.id)}">Estornar</button>`:''}</li>`;
+    },'Nenhum ponto lançado.');
     modal(u.name, 'Cadastro e acesso do aluno', `
       <div class="detail-grid"><div><small>STATUS</small><strong>${u.status === 'active' ? 'Ativo' : 'Bloqueado'}</strong></div><div><small>XP TOTAL</small><strong>${esc(u.xp || 0)}</strong></div><div><small>ITENS CONCLUÍDOS</small><strong>${activity.completed.length}</strong></div><div><small>DÚVIDAS</small><strong>${activity.doubts.length}</strong></div><div><small>TRILHA DE ESTUDOS</small><strong>${u.studyDiagnoses?.length?'Concluída':'Não realizada'}</strong></div><div><small>TERMOS DE ACESSO</small><strong>${u.termAcceptedAt?'Aceito':'Pendente'}</strong>${u.termAcceptedAt?`<small>${esc(new Date(u.termAcceptedAt).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))}</small>`:''}</div></div>
       <div class="detail-columns"><section class="detail-section"><h3>Histórico de acessos</h3>${list(activity.accesses, date => `<li><span class="activity-dot green-dot"></span><span>${esc(date)}</span></li>`, 'Nenhum acesso registrado.')}</section>
@@ -154,8 +160,8 @@
       <section class="detail-section"><h3>Dúvidas</h3>${list(activity.doubts, item => `<li><span class="activity-dot purple-dot"></span><span><strong>${esc(item.title)}</strong><small>${esc(item.date)} · ${esc(item.status)}</small></span></li>`, 'Nenhuma dúvida registrada.')}</section>
       <section class="detail-section"><h3>Trilha de estudos</h3>${list(u.studyDiagnoses||[],item=>`<li><span class="activity-dot green-dot"></span><span><strong>${esc(({produtividade:'Produtividade nota 11',dashboards:'Dashboards Pro',automacao:'Mestre das Automações',profissional_uau:'Profissional UAU'})[item.result_key]||item.result_key)}</strong><small>Concluída em ${esc(new Date(item.completed_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))} · ${(u.studyProgress||[]).filter(progress=>progress.result_key===item.result_key).length} treinamentos marcados pelo aluno</small></span></li>`,'O aluno ainda não concluiu o diagnóstico da trilha.')}</section>
       <section class="detail-section"><h3>Conquistas e certificados</h3>${activity.achievements.length ? `<div class="achievement-list">${activity.achievements.map(a => `<article class="achievement-item ${a.released ? 'released' : 'waiting'}"><span class="achievement-icon">${a.released ? '★' : '◇'}</span><div><strong>${esc(a.title)}</strong><small>${a.released ? 'Liberada em '+esc(a.date) : 'Aguardando liberação'}</small></div>${a.certificateReady ? `<button class="btn small purple" data-certificate="${esc(a.id)}" data-user="${esc(u.id)}" aria-label="Emitir certificado PDF de ${esc(a.title)}">↓ Certificado PDF</button>` : `<span class="waiting-tag">${a.certificateEnabled?'Certificado pendente':'Sem certificado'}</span>`}</article>`).join('')}</div>` : '<p class="empty-detail">Nenhuma conquista liberada.</p>'}</section>
-      <section class="detail-section"><h3>Histórico de pontos</h3>${list(u.ledger||[],row=>`<li><span class="activity-dot purple-dot"></span><span><strong>+${esc(row.xp)} XP · ${esc(row.reason||row.source)}</strong><small>${esc(displayDate(row.created_at))}</small></span></li>`,'Nenhum ponto lançado.')}</section>
-      ${staffRole==='admin'?`<section class="detail-section manual-awards"><h3>Lançamentos da equipe</h3>
+      <section class="detail-section"><h3>Histórico de pontos</h3>${pointsHistory}</section>
+      ${staffRole==='admin'?`<section class="detail-section manual-awards"><h3>Lançamentos da equipe</h3><button class="btn small soft" type="button" data-xp-adjust="" data-user="${esc(u.id)}">Retirar pontos</button>
         <form id="bonusXpForm" data-user="${esc(u.id)}" class="award-form"><label class="field"><span>Pontos extras</span><input name="points" type="number" min="1" max="2000" required></label><label class="field"><span>Motivo</span><input name="reason" maxlength="300" minlength="3" required placeholder="Ex.: participação na aula"></label><button class="btn green">Atribuir pontos</button></form>
         <form id="grantAchievementForm" data-user="${esc(u.id)}" class="award-form"><label class="field"><span>Conquista manual</span><select name="achievement" required><option value="">Selecione</option>${u.achievementDefinitions.filter(a=>!u.achievements.some(g=>g.id===a.id)).map(a=>`<option value="${esc(a.id)}">${esc(a.title)}</option>`).join('')}</select></label><button class="btn purple">Liberar conquista</button></form>
         <form id="manualChallengeForm" data-user="${esc(u.id)}" class="award-form"><label class="field"><span>Desafio concluído manualmente</span><select name="implementation" required><option value="">Selecione</option>${u.implementations.filter(i=>i.challenge&&!u.ledger.some(l=>l.implementation_id===i.id&&l.source==='challenge')).map(i=>`<option value="${esc(i.id)}">${esc(i.title)} · ${esc(i.challenge.xp_reward||0)} XP</option>`).join('')}</select></label><button class="btn purple">Concluir desafio</button></form><p class="form-error" id="awardError"></p></section>`:''}
@@ -163,6 +169,42 @@
       ${staffRole==='admin'?`<div class="detail-actions"><button class="btn green" data-account="code" data-user="${esc(u.id)}">Gerar código de acesso</button><button class="btn soft" data-account="reset" data-user="${esc(u.id)}">Redefinir senha</button><button class="btn purple" data-account="resend" data-user="${esc(u.id)}">Reenviar acesso</button></div>`:''}
       <div class="modal-actions"><button class="btn soft" data-close>Fechar</button></div>`);
     $('#scrim .modal').classList.add('detail-modal');
+  }
+  function showXpAdjustment(studentId, entryId) {
+    const student=users.find(item=>item.id===studentId);
+    if(!student||staffRole!=='admin')return;
+    const entry=entryId&&student.ledger.find(row=>row.id===entryId);
+    if(entryId&&!entry)return;
+    const label=entry?'Estornar lançamento':'Retirar pontos';
+    const summary=entry
+      ? `<p class="confirm-text"><strong>${esc(entry.xp)} XP</strong> · ${esc(entry.reason)}. O estorno ficará registrado no histórico.</p>`
+      : '<p class="confirm-text">Informe a quantidade de XP a retirar do saldo do aluno.</p>';
+    const pointsField=entry?'':'<label class="field"><span>XP a retirar</span><input name="points" type="number" min="1" max="2000" required></label>';
+    modal(label,student.name,`<form id="xpAdjustForm" data-user="${esc(student.id)}" data-entry="${esc(entry?.id||'')}" data-request="${crypto.randomUUID()}">${summary}${pointsField}<label class="field"><span>Motivo</span><input name="reason" minlength="3" maxlength="300" required></label><p class="form-error" role="alert"></p><div class="modal-actions"><button class="btn soft" type="button" data-detail="${esc(student.id)}">Cancelar</button><button class="btn warn" type="submit">${label}</button></div></form>`);
+  }
+  async function submitXpAdjustment(form) {
+    const button=form.querySelector('[type=submit]'),error=form.querySelector('.form-error');
+    if(button.disabled)return;
+    button.disabled=true;
+    error.textContent='';
+    const {user,entry,request}=form.dataset;
+    try {
+      await api.rpc('uaulingo_adjust_xp',{
+        p_student_id:user,p_request_id:request,p_reverses_xp_id:entry||null,
+        p_points:entry?null:Number(form.elements.points.value),p_reason:form.elements.reason.value.trim()
+      });
+    } catch(cause) {
+      error.textContent=friendlyError(cause);
+      button.disabled=false;
+      return;
+    }
+    toast(entry?'Lançamento estornado.':'Pontos retirados.');
+    try {
+      await loadUsers();
+      if(form.isConnected)await showDetails(user);
+    } catch(cause) {
+      error.textContent='Ajuste registrado. Reabra a ficha para atualizar os dados.';
+    }
   }
   function confirmStatus(id) {
     const u = users.find(item => item.id === id); if (!u) return;
@@ -252,6 +294,7 @@
     const detail=e.target.closest('[data-detail]');if(detail){showDetails(detail.dataset.detail).catch(error=>toast(friendlyError(error)));return}
     const toggle=e.target.closest('[data-toggle]');if(toggle){confirmStatus(toggle.dataset.toggle);return}
     const confirmed=e.target.closest('[data-confirm-status]');if(confirmed){const u=users.find(item=>item.id===confirmed.dataset.confirmStatus);if(!u)return;const status=u.status==='active'?'blocked':'active';confirmed.disabled=true;api.table('uaulingo_students',`?id=eq.${u.id}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({status})}).then(loadUsers).then(()=>{closeModal();toast(`${u.name}: acesso ${status==='active'?'desbloqueado':'bloqueado'}.`)}).catch(error=>{$('#modalSubtitle').textContent=friendlyError(error);confirmed.disabled=false});return}
+    const xpAdjustment=e.target.closest('[data-xp-adjust]');if(xpAdjustment){showXpAdjustment(xpAdjustment.dataset.user,xpAdjustment.dataset.xpAdjust);return}
     const account=e.target.closest('[data-account]');if(account){showAccountAction(account.dataset.user,account.dataset.account);return}
     const sendAccount=e.target.closest('[data-send-account]');if(sendAccount){
       const u=users.find(item=>item.id===sendAccount.dataset.user);if(!u||staffRole!=='admin')return;
@@ -294,6 +337,7 @@
   document.addEventListener('submit', e => {
     if(e.target.id==='addForm'){e.preventDefault();const name=$('#studentName').value.trim(),email=$('#studentEmail').value.trim().toLowerCase();if(users.some(u=>u.email.toLowerCase()===email)){$('#formError').textContent='Este e-mail já está cadastrado.';return}const button=e.target.querySelector('button[type=submit],button:not([type])');button.disabled=true;api.table('uaulingo_students','',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({full_name:name,purchase_email:email})}).then(loadUsers).then(()=>{closeModal();toast(name+' adicionado(a).')}).catch(error=>{$('#formError').textContent=friendlyError(error);button.disabled=false});return}
     if(e.target.id==='emailEditForm'){e.preventDefault();const u=users.find(item=>item.id===e.target.dataset.user),email=$('#editEmail').value.trim().toLowerCase();if(!u)return;if(!validEmail(email)){$('#formError').textContent='Informe um e-mail válido.';return}if(users.some(item=>item.id!==u.id&&item.email.toLowerCase()===email)){$('#formError').textContent='Este e-mail já está cadastrado.';return}const button=e.target.querySelector('button[type=submit]');button.disabled=true;api.table('uaulingo_students',`?id=eq.${u.id}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({purchase_email:email})}).then(loadUsers).then(()=>{showDetails(u.id);toast('E-mail atualizado.')}).catch(error=>{$('#formError').textContent=friendlyError(error);button.disabled=false});return}
+    if(e.target.id==='xpAdjustForm'){e.preventDefault();submitXpAdjustment(e.target);return}
     if(['bonusXpForm','grantAchievementForm','manualChallengeForm'].includes(e.target.id)){
       e.preventDefault();const form=e.target,studentId=form.dataset.user,button=form.querySelector('button');button.disabled=true;
       const request=form.id==='bonusXpForm'?api.rpc('uaulingo_award_bonus_xp',{p_student_id:studentId,p_points:Number(form.elements.points.value),p_reason:form.elements.reason.value.trim()}):
@@ -319,30 +363,40 @@
   }));
   function updateGate(mode) {
     gateMode=mode;
-    const intro={login:'',recover:'Informe o e-mail da equipe para receber um link e criar sua senha.',sent:'Se o e-mail estiver cadastrado, o link de acesso chegará à sua caixa de entrada.',set:'Crie uma senha com pelo menos 8 caracteres.'};
-    $('#gateTitle').textContent={login:'Entrar',recover:'Primeiro acesso',sent:'Verifique seu e-mail',set:'Criar senha'}[mode];
+    const requestingLink=mode==='first'||mode==='recover';
+    const intro={login:'',first:'Informe o e-mail da equipe para receber um link e criar sua senha.',recover:'Informe o e-mail da equipe para receber um link de redefinição de senha.',sent:'Se o e-mail estiver cadastrado, você receberá um link para definir a senha.',set:'Use pelo menos 8 caracteres.'};
+    $('#gateTitle').textContent={login:'Entrar',first:'Primeiro acesso',recover:'Redefinir senha',sent:'Verifique seu e-mail',set:'Defina sua senha'}[mode];
     $('#gateIntro').textContent=intro[mode];$('#gateIntro').hidden=mode==='login';
     $('#adminAuthForm').hidden=mode==='sent';
     $('#emailWrap').hidden=mode==='set';$('#adminEmail').required=mode!=='set';
-    $('#passwordWrap').hidden=mode==='recover';$('#adminPassword').required=mode!=='recover';
+    $('#passwordWrap').hidden=requestingLink;$('#adminPassword').required=mode==='login'||mode==='set';
     $('#adminPassword').autocomplete=mode==='set'?'new-password':'current-password';
     $('#confirmWrap').hidden=mode!=='set';$('#adminConfirm').required=mode==='set';
-    $('#gateSubmit').textContent={login:'Entrar',recover:'Enviar link para criar senha',sent:'',set:'Salvar senha'}[mode];
+    $('#gateSubmit').textContent={login:'Entrar',first:'Enviar link para criar senha',recover:'Enviar link de recuperação',sent:'',set:'Salvar senha'}[mode];
     $('#firstAccessButton').textContent=mode==='login'?'Primeiro acesso? Criar senha':'Voltar para entrar';
     document.querySelectorAll('[data-password-toggle]').forEach(button=>{
       const input=document.getElementById(button.dataset.passwordToggle);input.type='password';button.setAttribute('aria-pressed','false');
       const label=button.dataset.passwordToggle==='adminConfirm'?'confirmação da senha':'senha';
       button.setAttribute('aria-label',`Mostrar ${label}`);button.title=`Mostrar ${label}`;
     });
+    const forgotPasswordButton=$('#forgotPasswordButton');
+    if(forgotPasswordButton)forgotPasswordButton.hidden=mode!=='login';
     $('#gateError').textContent='';$('#adminAuthForm').reset();
   }
-  $('#firstAccessButton').addEventListener('click',()=>{updateGate(gateMode==='login'?'recover':'login');$('#adminEmail').focus()});
+  function openEmailGate(mode) {
+    const email=$('#adminEmail').value;
+    updateGate(mode);
+    $('#adminEmail').value=email;
+    $('#adminEmail').focus();
+  }
+  $('#firstAccessButton').addEventListener('click',()=>openEmailGate(gateMode==='login'?'first':'login'));
+  $('#forgotPasswordButton')?.addEventListener('click',()=>openEmailGate('recover'));
   $('#adminAuthForm').addEventListener('submit',async e=>{
     e.preventDefault();
     const email=$('#adminEmail').value.trim().toLowerCase(),password=$('#adminPassword').value,error=$('#gateError');
     error.textContent='';$('#gateSubmit').disabled=true;
     try {
-      if (gateMode==='recover') {
+      if (gateMode==='first'||gateMode==='recover') {
         await api.sendPasswordLink(email);
         updateGate('sent');
       } else if (gateMode==='set') {
