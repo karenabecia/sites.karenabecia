@@ -1,17 +1,24 @@
 (() => {
   const $ = selector => document.querySelector(selector);
   const api = window.UauSupabase;
-  const demoDetails = {};
   let users = [], staffRole = '';
   let importRows = [], pointsImportRows = [], pointBatchId = '', toastTimer;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const today = () => new Intl.DateTimeFormat('pt-BR').format(new Date());
   const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   const displayDate = value => value ? new Intl.DateTimeFormat('pt-BR', { timeZone:'America/Sao_Paulo' }).format(new Date(value)) : '—';
+  const accessTimeZone = 'America/Sao_Paulo';
+  const accessDateTime = new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:accessTimeZone});
+  const accessDate = new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeZone:accessTimeZone});
+  const accessTime = new Intl.DateTimeFormat('pt-BR',{timeStyle:'short',timeZone:accessTimeZone});
+  function displayAccess(value){
+    const date=value?new Date(value):null;
+    return date&&!Number.isNaN(date.getTime())?accessDateTime.format(date):'—';
+  }
   const friendlyError = error => error?.code === '23505' ? 'Este e-mail já está cadastrado.' : error?.code === '42501' ? 'Seu acesso não permite esta operação.' : error?.message === 'Email not confirmed' ? 'Confirme seu e-mail antes de entrar.' : (error?.message || 'Não foi possível salvar. Tente novamente.');
   const fromRow = row => ({
     id:row.id, name:row.full_name, email:row.purchase_email, status:row.status,
-    created:displayDate(row.created_at), lastAccess:displayDate(row.last_access_at), xp:0, tickets:0
+    created:displayDate(row.created_at), lastAccess:displayAccess(row.last_access_at), xp:0, tickets:0
   });
   async function loadUsers() {
     const rows = await api.table('uaulingo_students','?select=id,full_name,purchase_email,status,created_at,last_access_at&order=created_at.desc');
@@ -117,21 +124,53 @@
   }
   async function showDetails(id) {
     const u = users.find(item => item.id === id); if (!u) return;
+    const studentId = encodeURIComponent(u.id);
+    const [doubts, steps] = await Promise.all([
+      api.table('uaulingo_support_tickets','?select=id,subject,status,created_at&student_id=eq.'+studentId+'&order=updated_at.desc,id').catch(()=>null),
+      api.rpc('staff_student_completed_steps',{p_student_id:u.id}).catch(()=>null)
+    ]);
+    let completed = null;
     try {
-      const [released,definitions,ledger,implementations,termAcceptances,studyDiagnoses,studyProgress]=await Promise.all([
+      const [released,definitions,ledger,implementations,termAcceptances,studyDiagnoses,accessHistory,studyProgress]=await Promise.all([
         api.table('uaulingo_student_achievements',`?select=achievement_id,released_at&student_id=eq.${u.id}`),
         api.table('uaulingo_achievements','?select=id,title,certificate_enabled,certificate_image_path'),
         api.table('uaulingo_xp_ledger',`?select=id,implementation_id,source,xp,reason,created_at,awarded_by,reverses_xp_id&student_id=eq.${u.id}&order=created_at.desc`),
         api.table('uaulingo_implementations','?select=id,title,challenge&order=implementation_number.asc'),
         api.table('uaulingo_term_acceptances',`?select=accepted_at,document_version&student_id=eq.${u.id}&document_version=eq.2026-11-10&limit=1`),
         api.table('uaulingo_study_diagnoses',`?select=result_key,completed_at&student_id=eq.${u.id}&order=completed_at.desc&limit=5`),
+        api.rpc('student_access_history',{p_student_id:u.id}).catch(()=>null),
         api.table('uaulingo_study_course_progress',`?select=result_key,course_name&student_id=eq.${u.id}`)
       ]);
       u.termAcceptedAt=termAcceptances[0]?.accepted_at||null;
       u.studyDiagnoses=studyDiagnoses;u.studyProgress=studyProgress;
+      u.accessHistory=Array.isArray(accessHistory)?accessHistory.map(row=>displayAccess(row.accessed_at)):null;
       u.achievementDefinitions=definitions;u.implementations=implementations;
       u.ledger=ledger;u.xp=ledger.reduce((sum,row)=>sum+(Number(row.xp)||0),0);
-      u.completed=ledger.filter(row=>row.source==='challenge').map(row=>({title:'Desafio · '+(implementations.find(item=>item.id===row.implementation_id)?.title||'Implementação'),date:displayDate(row.created_at)}));
+      const completionByItem = new Map();
+      if(u.termAcceptedAt) completionByItem.set('terms',{title:'Termos de acesso',date:u.termAcceptedAt});
+      const firstSteps = {'Tutorial concluído':'Tutorial','Entrada no grupo de WhatsApp':'Grupo de WhatsApp'};
+      const titles = new Map(implementations.map(item=>[item.id,item.title]));
+      for(const row of ledger){
+        if(Object.hasOwn(firstSteps,row.reason)){
+          const title=firstSteps[row.reason];
+          completionByItem.set(title,{title,date:row.created_at});
+        }
+        if(row.source==='challenge'||(row.source==='exercise'&&row.reason==='Quiz concluído')){
+          const label=row.source==='challenge'?'Desafio':'Quiz';
+          completionByItem.set(label+row.implementation_id,{
+            title:label+' · '+(titles.get(row.implementation_id)||'Implementação'),date:row.created_at
+          });
+        }
+      }
+      for(const step of steps || []){
+        for(const [kind,label] of Object.entries({lesson:'Aula',quiz:'Quiz',challenge:'Desafio'})){
+          const key=label+step.implementation_id;
+          if(step[kind]&&!completionByItem.has(key)){
+            completionByItem.set(key,{title:label+' · '+(titles.get(step.implementation_id)||'Implementação')});
+          }
+        }
+      }
+      completed = [...completionByItem.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
       const byId=new Map(definitions.map(item=>[item.id,item]));
       u.achievements=released.map(item=>({
         id:item.achievement_id,title:byId.get(item.achievement_id)?.title||item.achievement_id,
@@ -139,14 +178,20 @@
         certificateReady:!!(byId.get(item.achievement_id)?.certificate_enabled&&byId.get(item.achievement_id)?.certificate_image_path),
         certificateEnabled:!!byId.get(item.achievement_id)?.certificate_enabled
       }));
-    } catch(error) {u.achievements=[];u.achievementDefinitions=[];u.implementations=[];u.ledger=[];u.termAcceptedAt=null;u.studyDiagnoses=[];u.studyProgress=[];toast('Não foi possível carregar os detalhes: '+friendlyError(error))}
+    } catch(error) {u.achievements=[];u.achievementDefinitions=[];u.implementations=[];u.ledger=[];u.termAcceptedAt=null;u.studyDiagnoses=[];u.studyProgress=[];u.accessHistory=null;toast('Não foi possível carregar os detalhes: '+friendlyError(error))}
     const activity = {
-      accesses: Array.isArray(u.accessHistory) ? u.accessHistory : (demoDetails[u.id]?.accesses || []),
-      completed: Array.isArray(u.completed) ? u.completed : (demoDetails[u.id]?.completed || []),
-      doubts: Array.isArray(u.doubts) ? u.doubts : (demoDetails[u.id]?.doubts || []),
-      achievements: Array.isArray(u.achievements) ? u.achievements : (demoDetails[u.id]?.achievements || [])
+      accesses: Array.isArray(u.accessHistory)&&u.accessHistory.length ? u.accessHistory : (u.lastAccess!=='—'?[u.lastAccess]:[]),
+      completed,
+      doubts,
+      achievements: u.achievements||[]
     };
     const list = (rows, renderRow, empty) => rows.length ? `<ul class="activity-list">${rows.map(renderRow).join('')}</ul>` : `<p class="empty-detail">${empty}</p>`;
+    const ticketStatuses = {pending:'Aguardando equipe',closed:'Encerrado',resolved:'Resolvido'};
+    const completedSection = list(activity.completed||[],item=>'<li><span class="activity-dot green-dot"></span><span><strong>'+esc(item.title)+'</strong>'+(item.date?'<small>Concluído em '+esc(displayDate(item.date))+'</small>':'')+'</span></li>',steps&&completed?'Nenhum item concluído.':'');
+    const completedWarning = !steps||!completed ? '<p class="empty-detail">Não foi possível carregar todas as etapas.</p>' : '';
+    const doubtsSection = activity.doubts===null
+      ? '<p class="empty-detail">Não foi possível carregar os atendimentos.</p>'
+      : list(activity.doubts,item=>'<li><span class="activity-dot purple-dot"></span><span><strong>'+esc(item.subject)+'</strong><small>'+esc(displayDate(item.created_at))+' · '+esc(ticketStatuses[item.status]||'Respondido · em conversa')+'</small></span><a class="btn small soft" href="uaulingo-admin-atendimentos.html?ticket='+encodeURIComponent(item.id)+'">Abrir conversa</a></li>','Nenhuma dúvida registrada.');
     const reversed = new Set((u.ledger||[]).map(row=>row.reverses_xp_id).filter(Boolean));
     const pointsHistory = list(u.ledger||[], row=>{
       const points=Number(row.xp), isReversed=reversed.has(row.id);
@@ -154,10 +199,10 @@
       return `<li><span class="activity-dot purple-dot"></span><span><strong> ${points>0?'+':''}${esc(points)} XP · ${esc(row.reason||row.source)}</strong><small>${esc(displayDate(row.created_at))}${isReversed?' · Estornado':''}</small></span>${canReverse?`<button class="btn small soft" type="button" data-xp-adjust="${esc(row.id)}" data-user="${esc(u.id)}">Estornar</button>`:''}</li>`;
     },'Nenhum ponto lançado.');
     modal(u.name, 'Cadastro e acesso do aluno', `
-      <div class="detail-grid"><div><small>STATUS</small><strong>${u.status === 'active' ? 'Ativo' : 'Bloqueado'}</strong></div><div><small>XP TOTAL</small><strong>${esc(u.xp || 0)}</strong></div><div><small>ITENS CONCLUÍDOS</small><strong>${activity.completed.length}</strong></div><div><small>DÚVIDAS</small><strong>${activity.doubts.length}</strong></div><div><small>TRILHA DE ESTUDOS</small><strong>${u.studyDiagnoses?.length?'Concluída':'Não realizada'}</strong></div><div><small>TERMOS DE ACESSO</small><strong>${u.termAcceptedAt?'Aceito':'Pendente'}</strong>${u.termAcceptedAt?`<small>${esc(new Date(u.termAcceptedAt).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))}</small>`:''}</div></div>
-      <div class="detail-columns"><section class="detail-section"><h3>Histórico de acessos</h3>${list(activity.accesses, date => `<li><span class="activity-dot green-dot"></span><span>${esc(date)}</span></li>`, 'Nenhum acesso registrado.')}</section>
-      <section class="detail-section"><h3>Itens concluídos</h3>${list(activity.completed, item => `<li><span class="activity-dot green-dot"></span><span><strong>${esc(item.title)}</strong><small>Concluído em ${esc(item.date)}</small></span></li>`, 'Nenhum item concluído.')}</section></div>
-      <section class="detail-section"><h3>Dúvidas</h3>${list(activity.doubts, item => `<li><span class="activity-dot purple-dot"></span><span><strong>${esc(item.title)}</strong><small>${esc(item.date)} · ${esc(item.status)}</small></span></li>`, 'Nenhuma dúvida registrada.')}</section>
+      <div class="detail-grid"><div><small>STATUS</small><strong>${u.status === 'active' ? 'Ativo' : 'Bloqueado'}</strong></div><div><small>XP TOTAL</small><strong>${esc(u.xp || 0)}</strong></div><div><small>ITENS CONCLUÍDOS</small><strong>${steps&&activity.completed ? activity.completed.length : '—'}</strong></div><div><small>DÚVIDAS</small><strong>${activity.doubts?.length ?? '—'}</strong></div><div><small>TRILHA DE ESTUDOS</small><strong>${u.studyDiagnoses?.length?'Concluída':'Não realizada'}</strong></div><div><small>TERMOS DE ACESSO</small><strong>${u.termAcceptedAt?'Aceito':'Pendente'}</strong>${u.termAcceptedAt?`<small>${esc(new Date(u.termAcceptedAt).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))}</small>`:''}</div></div>
+      <div class="detail-columns"><section class="detail-section"><h3>Histórico de acessos</h3><p class="empty-detail">Até 20 sessões recentes · horário de Brasília.</p>${list(activity.accesses, date => `<li><span class="activity-dot green-dot"></span><span>${esc(date)}</span></li>`, 'Nenhum acesso registrado.')}<button class="btn small soft" type="button" data-all-access="${esc(u.id)}">Ver todos os acessos</button></section>
+      <section class="detail-section"><h3>Itens concluídos</h3>${completedSection}${completedWarning}</section></div>
+      <section class="detail-section"><h3>Dúvidas</h3>${doubtsSection}</section>
       <section class="detail-section"><h3>Trilha de estudos</h3>${list(u.studyDiagnoses||[],item=>`<li><span class="activity-dot green-dot"></span><span><strong>${esc(({produtividade:'Produtividade nota 11',dashboards:'Dashboards Pro',automacao:'Mestre das Automações',profissional_uau:'Profissional UAU'})[item.result_key]||item.result_key)}</strong><small>Concluída em ${esc(new Date(item.completed_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))} · ${(u.studyProgress||[]).filter(progress=>progress.result_key===item.result_key).length} treinamentos marcados pelo aluno</small></span></li>`,'O aluno ainda não concluiu o diagnóstico da trilha.')}</section>
       <section class="detail-section"><h3>Conquistas e certificados</h3>${activity.achievements.length ? `<div class="achievement-list">${activity.achievements.map(a => `<article class="achievement-item ${a.released ? 'released' : 'waiting'}"><span class="achievement-icon">${a.released ? '★' : '◇'}</span><div><strong>${esc(a.title)}</strong><small>${a.released ? 'Liberada em '+esc(a.date) : 'Aguardando liberação'}</small></div>${a.certificateReady ? `<button class="btn small purple" data-certificate="${esc(a.id)}" data-user="${esc(u.id)}" aria-label="Emitir certificado PDF de ${esc(a.title)}">↓ Certificado PDF</button>` : `<span class="waiting-tag">${a.certificateEnabled?'Certificado pendente':'Sem certificado'}</span>`}</article>`).join('')}</div>` : '<p class="empty-detail">Nenhuma conquista liberada.</p>'}</section>
       <section class="detail-section"><h3>Histórico de pontos</h3>${pointsHistory}</section>
@@ -169,6 +214,53 @@
       ${staffRole==='admin'?`<div class="detail-actions"><button class="btn green" data-account="code" data-user="${esc(u.id)}">Gerar código de acesso</button><button class="btn soft" data-account="reset" data-user="${esc(u.id)}">Redefinir senha</button><button class="btn purple" data-account="resend" data-user="${esc(u.id)}">Reenviar acesso</button></div>`:''}
       <div class="modal-actions"><button class="btn soft" data-close>Fechar</button></div>`);
     $('#scrim .modal').classList.add('detail-modal');
+  }
+  function showAllAccesses(id) {
+    const student=users.find(item=>item.id===id);
+    if(!student||!staffRole)return;
+    modal('Todos os acessos',student.name,`
+
+      <table class="access-history-table" aria-label="Histórico de acessos">
+        <thead><tr><th scope="col">Data</th><th scope="col">Hora</th></tr></thead>
+        <tbody id="allAccessList"></tbody>
+      </table>
+      <p class="empty-detail" id="allAccessStatus" role="status"></p>
+      <div class="modal-actions">
+        <button class="btn soft" type="button" data-detail="${esc(id)}">Voltar para detalhes</button>
+        <button class="btn green" type="button" id="loadMoreAccess">Carregar mais</button>
+      </div>`);
+    const list=$('#allAccessList'),status=$('#allAccessStatus'),button=$('#loadMoreAccess');
+    let offset=0,snapshot=null;
+    async function loadPage(){
+      if(button.disabled)return;
+      button.disabled=true;
+      status.textContent='Carregando acessos…';
+      try{
+        const page=await api.rpc('student_access_history_page',{
+          p_student_id:student.id,p_offset:offset,p_snapshot:snapshot
+        });
+        if(!Array.isArray(page?.entries)||!page.snapshot_at)throw Error('Não foi possível carregar os acessos.');
+        if(!list.isConnected||$('#scrim').hidden)return;
+        snapshot=page.snapshot_at;
+        list.insertAdjacentHTML('beforeend',page.entries.map(value=>{
+          const date=new Date(value);
+          return '<tr><td>'+accessDate.format(date)+'</td><td>'+accessTime.format(date)+'</td></tr>';
+        }).join(''));
+        offset+=page.entries.length;
+        if(!offset)status.textContent=student.lastAccess&&student.lastAccess!=='—'
+          ? 'Último acesso registrado antes do histórico detalhado: '+student.lastAccess+'.'
+          : 'Nenhum acesso registrado.';
+        else status.textContent=offset+(offset===1?' acesso exibido.':' acessos exibidos.');
+        button.hidden=!page.has_more;
+      }catch(error){
+        if(status.isConnected)status.textContent=friendlyError(error);
+        button.textContent='Tentar novamente';
+      }finally{
+        button.disabled=false;
+      }
+    }
+    button.addEventListener('click',()=>{button.textContent='Carregar mais';loadPage();});
+    loadPage();
   }
   function showXpAdjustment(studentId, entryId) {
     const student=users.find(item=>item.id===studentId);
@@ -291,6 +383,7 @@
     if(e.target.id==='syncHotmart'){syncHotmart(e.target);return}
     if(e.target.id==='importPoints'){showPointsImport();return}
     if(e.target.id==='exportUsers'){downloadUsers();return}
+    const allAccess=e.target.closest('[data-all-access]');if(allAccess){showAllAccesses(allAccess.dataset.allAccess);return}
     const detail=e.target.closest('[data-detail]');if(detail){showDetails(detail.dataset.detail).catch(error=>toast(friendlyError(error)));return}
     const toggle=e.target.closest('[data-toggle]');if(toggle){confirmStatus(toggle.dataset.toggle);return}
     const confirmed=e.target.closest('[data-confirm-status]');if(confirmed){const u=users.find(item=>item.id===confirmed.dataset.confirmStatus);if(!u)return;const status=u.status==='active'?'blocked':'active';confirmed.disabled=true;api.table('uaulingo_students',`?id=eq.${u.id}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({status})}).then(loadUsers).then(()=>{closeModal();toast(`${u.name}: acesso ${status==='active'?'desbloqueado':'bloqueado'}.`)}).catch(error=>{$('#modalSubtitle').textContent=friendlyError(error);confirmed.disabled=false});return}

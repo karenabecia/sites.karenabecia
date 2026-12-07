@@ -12,7 +12,11 @@
       try{
         const api=window.UauSupabase;
         const session=await api.session();
-        if(!session){location.replace('uaulingo-acesso.html');return null}
+        if(!session){
+          const materials=new URLSearchParams(location.search).get('materiais')||'';
+          location.replace('uaulingo-acesso.html'+(/^[1-9]\d{0,2}$/.test(materials)?'?materiais='+materials:''));
+          return null;
+        }
         const studentId=await api.rpc('uaulingo_claim_student');
         const [students,ledger,implementations,league]=await Promise.all([
           api.table('uaulingo_students',`?select=id,full_name,purchase_email,status,division,is_test&auth_user_id=eq.${session.user.id}&limit=1`),

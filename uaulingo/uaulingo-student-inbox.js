@@ -1,7 +1,7 @@
 (() => {
   const api=window.UauSupabase;
   const demoKey='uaulingo-demo-notifications-v1';
-  let lastClassNoticeSync=0;
+  let lastTimedNoticeSync=0;
   const previewKey=id=>`uaulingo-preview-notification-reads-${id}`;
   const samples=()=>[
     {id:'demo-1',emoji:'⚡',title:'Pontos recebidos',details:'+10 XP · Teste de pontuação extra',created_at:new Date().toISOString(),read_at:null},
@@ -14,9 +14,12 @@
     if(session?.user?.id){
       const own=await api.table('uaulingo_students',`?select=id,full_name&auth_user_id=eq.${encodeURIComponent(session.user.id)}&status=eq.active`);
       if(own[0]){
-        if(Date.now()-lastClassNoticeSync>=30000){
-          lastClassNoticeSync=Date.now();
-          await api.rpc('uaulingo_sync_live_class_notices').catch(()=>{});
+        if(Date.now()-lastTimedNoticeSync>=30000){
+          lastTimedNoticeSync=Date.now();
+          await Promise.allSettled([
+            api.rpc('uaulingo_sync_live_class_notices'),
+            api.rpc('sync_quiz_due_notices')
+          ]);
         }
         return {mode:'student',studentId:own[0].id,studentName:own[0].full_name,rows:await notifications(own[0].id)};
       }
@@ -51,11 +54,14 @@
     const row=box.rows.find(item=>item.id===id);if(row)row.read_at=when;
     if(box.mode==='demo')sessionStorage.setItem(demoKey,JSON.stringify(box.rows));
   }
-  function liveClassHref(row){
+  function implementationNoticeHref(row){
     const level=Number(row?.lesson_implementation_number);
-    return row?.category==='announcement'&&row.reason==='Aula ao vivo hoje'&&Number.isInteger(level)&&level>0
-      ? 'uaulingo.html?nivel='+level+'&aviso-aula='+encodeURIComponent(row.id)
-      : '';
+    if(!Number.isInteger(level)||level<1)return '';
+    const target='uaulingo.html?nivel='+level;
+    const notice=encodeURIComponent(row.id);
+    if(row.category==='announcement'&&row.reason==='Aula ao vivo hoje')return target+'&aviso-aula='+notice;
+    if(row.category==='exercise'&&row.reason==='Prazo do quiz'&&level>1)return target+'&aviso-quiz='+notice;
+    return '';
   }
-  window.UauStudentInbox={load,markRead,liveClassHref};
+  window.UauStudentInbox={load,markRead,liveClassHref:implementationNoticeHref};
 })();

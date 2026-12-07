@@ -15,7 +15,7 @@
   const lessonTime = item => localInput(item?.scheduled_at).slice(11,16);
   const googleIcon = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#4285f4" d="M10 2a8 8 0 0 1 5.5 2.1l-2.2 2.2A4.8 4.8 0 0 0 10 5.1z"/><path fill="#34a853" d="M3.1 10A6.9 6.9 0 0 0 10 16.9v-3.1A3.8 3.8 0 0 1 6.2 10z"/><path fill="#fbbc05" d="M3.1 10A6.9 6.9 0 0 1 5 5.2l2.2 2.2A3.8 3.8 0 0 0 6.2 10z"/><path fill="#ea4335" d="M5 5.2A6.9 6.9 0 0 1 10 3.1v3.1a3.8 3.8 0 0 0-2.8 1.2z"/><path fill="#4285f4" d="M10 9h7.4c.3 5-2.7 8-7.4 8v-3.2c2.2 0 3.5-1 4-2H10z"/></svg>';
   const outlookIcon = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#0879c9" d="M7 2h11v15H7z"/><path fill="#35a5e5" d="M8 5h9l-4.5 4z"/><path fill="#0563a8" d="M8 6l4.5 4L17 6v8H8z"/><path fill="#0b5ca7" d="M2 4h9v12H2z"/><text x="3.3" y="13.1" fill="white" font-size="8" font-weight="bold">O</text></svg>';
-  let implementations = [], achievements = [], role = '', editingId = '', saving = false;
+  let implementations = [], achievements = [], role = '', editingId = '', editingStatus = 'draft', saving = false;
   function status(message,error=false) { $('#pageStatus').textContent=message; $('#pageStatus').style.color=error?'#ae414d':'#577363'; }
   function friendly(error) { if (error?.code==='42501') return 'Seu acesso não permite alterar conteúdos.'; if(['PGRST204','42703','PGRST205'].includes(error?.code))return 'A atualização de conteúdos ainda não foi ativada. Conclua a configuração antes de salvar.'; return error?.message || 'Não foi possível salvar. Tente novamente.'; }
   function addPreClass(container,item={}) {
@@ -106,7 +106,19 @@
     $('#implementationTheme').value=row?.theme||'excel';
     $('#achievementId').innerHTML='<option value="">Selecione uma conquista</option>'+achievements.map(item=>`<option value="${esc(item.id)}">${esc(item.title)}</option>`).join('');
     $('#achievementId').value=row?.achievement_id||''; $('#implementationJoinUrl').value=row?.join_url||row?.lessons?.[0]?.join_url||'';$('#googleCalendarUrl').value=row?.google_calendar_url||'';$('#outlookCalendarUrl').value=row?.outlook_calendar_url||'';
-    $('#implementationStatus').value=row?.status||'draft';
+    editingStatus=row?.status==='published'?'published':'draft';
+    const published=editingStatus==='published';
+    const visibilityField=$('#implementationStatus');
+    if(visibilityField.matches('select')) {
+      visibilityField.value=editingStatus;
+    } else {
+      visibilityField.textContent=published?'Publicada':'Rascunho · somente equipe';
+      $('#saveLesson').textContent=published?'Salvar alterações':'Salvar rascunho';
+      $('#saveLesson').classList.toggle('green',published);
+      $('#saveLesson').classList.toggle('soft',!published);
+      $('#publishLesson').hidden=role!=='admin'||published;
+      $('#unpublishLesson').hidden=role!=='admin'||!published;
+    }
     (Array.isArray(row?.lessons)&&row.lessons.length?row.lessons:[{}]).forEach(addLesson);
     $('#questionList').replaceChildren();
     $('#exerciseEnabled').checked=!!row?.exercise;
@@ -117,8 +129,9 @@
     $('#exerciseDue').value=localInput(row?.exercise?.due_at);
     (Array.isArray(row?.exercise?.questions)?row.exercise.questions:[]).forEach(addQuestion);
     updateQuestionControls();$('#exerciseSection').open=!!row?.exercise;
-    $('#challengeEnabled').checked=!!row?.challenge;
-    $('#challengeFields').hidden=!row?.challenge;
+    const configuredChallenge=Boolean(row?.challenge?.instructions);
+    $('#challengeEnabled').checked=configuredChallenge;
+    $('#challengeFields').hidden=!configuredChallenge;
     $('#challengeTitle').value=row?.challenge?.title||'';
     $('#challengeInstructions').value=row?.challenge?.instructions||'';
     $('#challengeResourcesUrl').value=row?.challenge?.resources_url||'';$('#challengeXpReward').value=Number.isInteger(row?.challenge?.xp_reward)?row.challenge.xp_reward:60;
@@ -130,7 +143,7 @@
     $('#saveLesson').hidden=role!=='admin'; $('#editor').hidden=false; $('#implementationTitle').focus();
   }
   function closeEditor() { if(saving)return; $('#editor').hidden=true; editingId=''; }
-  function collectLessons() {
+  function collectLessons(visibility) {
     const cards=[...$('#lessons').children];
     if(cards.length<1||cards.length>3)throw Error('Cadastre de uma a três aulas.');
     return cards.map((card,index)=>{
@@ -142,7 +155,7 @@
       if(title.length<2)throw Error(`Informe o nome da aula ${index+1}.`);
       if(date&&Number.isNaN(new Date(`${date}T12:00:00`).getTime()))throw Error(`Informe uma data válida para a aula ${index+1}.`);
       if(time&&!date)throw Error(`Informe a data da aula ${index+1} para definir o horário.`);
-      if($('#implementationStatus').value==='published'&&(!date||!time))throw Error(`Informe data e hora da aula ${index+1} antes de publicar.`);
+      if(visibility==='published'&&(!date||!time))throw Error(`Informe data e hora da aula ${index+1} antes de publicar.`);
       if(!Number.isInteger(duration)||duration<15||duration>600)throw Error(`A duração da aula ${index+1} deve ficar entre 15 e 600 minutos.`);
       if(released&&!completed)throw Error(`Marque a aula ${index+1} como realizada antes de liberar o conteúdo.`);
       if(released&&(!videoUrl||summary.length<20))throw Error(`Para liberar a aula ${index+1}, informe o vídeo VTurb e um resumo com pelo menos 20 caracteres.`);
@@ -163,15 +176,15 @@
     });
   }
   function dataReleasedAt(card){return card.dataset.releasedAt||null}
-  function activityDates(prefix,label) {
+  function activityDates(prefix,label,visibility) {
     const start=$(`#${prefix}Opens`).value,end=$(`#${prefix}Due`).value;
-    if($('#implementationStatus').value==='published'&&!start)throw Error(`Informe quando o ${label} ficará disponível.`);
+    if(visibility==='published'&&!start)throw Error(`Informe quando o ${label} ficará disponível.`);
     if(start&&Number.isNaN(new Date(start).getTime()))throw Error(`Data de liberação do ${label} inválida.`);
     if(end&&Number.isNaN(new Date(end).getTime()))throw Error(`Prazo do ${label} inválido.`);
     if(start&&end&&new Date(end)<=new Date(start))throw Error(`O prazo do ${label} deve ser posterior à liberação.`);
     return {opens_at:start?new Date(start).toISOString():null,due_at:end?new Date(end).toISOString():null};
   }
-  function collectExercise() {
+  function collectExercise(visibility) {
     if(!$('#exerciseEnabled').checked)return null;
     const title=$('#exerciseTitle').value.trim(),cards=[...$('#questionList').children];
     if(title.length<2)throw Error('Informe o título do quiz.');
@@ -184,15 +197,18 @@
       return {prompt,options,correct_index:correct};
     });
     const xp=Number($('#exerciseXpPerCorrect').value);if(!Number.isInteger(xp)||xp<0||xp>100)throw Error('Defina de 0 a 100 XP por acerto.');
-    return {title,xp_per_correct:xp,...activityDates('exercise','quiz'),questions};
+    return {title,xp_per_correct:xp,...activityDates('exercise','quiz',visibility),questions};
   }
-  function collectChallenge() {
-    if(!$('#challengeEnabled').checked)return null;
+  function collectChallenge(visibility) {
+    if(!$('#challengeEnabled').checked){
+      const existing=implementations.find(item=>item.id===editingId)?.challenge;
+      return existing?.opens_at&&!existing.instructions?existing:null;
+    }
     const title=$('#challengeTitle').value.trim(),instructions=$('#challengeInstructions').value.trim(),resources=$('#challengeResourcesUrl').value.trim(),xp=Number($('#challengeXpReward').value);
     if(title.length<2||instructions.length<10)throw Error('Informe o título e as instruções do desafio.');
     if(resources&&!isHttps(resources))throw Error('O link dos materiais do desafio deve começar com https://.');
     if(!Number.isInteger(xp)||xp<0||xp>1000)throw Error('Defina de 0 a 1000 XP para o desafio.');
-    return {title,instructions,resources_url:resources,xp_reward:xp,...activityDates('challenge','desafio'),submission:'link_review'};
+    return {title,instructions,resources_url:resources,xp_reward:xp,...activityDates('challenge','desafio',visibility),submission:'link_review'};
   }
   $('#addLesson').addEventListener('click',()=>openEditor(null));
   $('#addLessonInImplementation').addEventListener('click',()=>addLesson());
@@ -229,22 +245,27 @@
   $('#savedDialogClose').addEventListener('click',()=>$('#savedDialog').close());
   $('#lessonForm').addEventListener('submit',async event=>{
     event.preventDefault(); if(role!=='admin'||saving)return;
+    const action=event.submitter?.id;
+    const visibility=action==='publishLesson'?'published':action==='unpublishLesson'?'draft':($('#implementationStatus').value||editingStatus);
+    if(action==='unpublishLesson'&&!window.confirm('Voltar esta implementação para rascunho? Ela ficará disponível apenas à equipe.'))return;
+    const submitButtons=$('#lessonForm').querySelectorAll('button[type=submit]');
     const number=Number($('#implementationNumber').value),title=$('#implementationTitle').value.trim();
     const achievementId=$('#achievementId').value,joinUrl=$('#implementationJoinUrl').value.trim(),googleUrl=$('#googleCalendarUrl').value.trim(),outlookUrl=$('#outlookCalendarUrl').value.trim();
     try {
       if(!Number.isInteger(number)||number<1||number>999||title.length<2)throw Error('Informe um número e um nome válidos.');
       if(joinUrl&&!isHttps(joinUrl))throw Error('O link da implementação deve começar com https://.');
       if(googleUrl&&!isHttps(googleUrl)||outlookUrl&&!isHttps(outlookUrl))throw Error('Os links das agendas devem começar com https://.');
-      if($('#implementationStatus').value==='published'&&!achievementId)throw Error('Vincule uma conquista antes de publicar.');
-      const lessons=collectLessons();
-      const exercise=collectExercise(),challenge=collectChallenge();
-      const payload={implementation_number:number,title,theme:$('#implementationTheme').value,achievement_id:achievementId||null,join_url:joinUrl,google_calendar_url:googleUrl,outlook_calendar_url:outlookUrl,lessons,exercise,challenge,status:$('#implementationStatus').value,updated_at:new Date().toISOString()};
-      saving=true; $('#saveLesson').disabled=true; $('#formError').textContent='';
+      if(visibility==='published'&&!achievementId)throw Error('Vincule uma conquista antes de publicar.');
+      const lessons=collectLessons(visibility);
+      const exercise=collectExercise(visibility),challenge=collectChallenge(visibility);
+      const payload={implementation_number:number,title,theme:$('#implementationTheme').value,achievement_id:achievementId||null,join_url:joinUrl,google_calendar_url:googleUrl,outlook_calendar_url:outlookUrl,lessons,exercise,challenge,status:visibility,updated_at:new Date().toISOString()};
+      saving=true; submitButtons.forEach(button=>button.disabled=true); $('#formError').textContent='';
       if(editingId)await api.table('uaulingo_implementations',`?id=eq.${encodeURIComponent(editingId)}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(payload)});
       else await api.table('uaulingo_implementations','',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(payload)});
+      $('#savedDialogTitle').textContent=action==='publishLesson'?'Implementação publicada!':action==='unpublishLesson'?'Implementação movida para rascunho.':'Implementação salva!';
       saving=false; closeEditor(); await load(); $('#savedDialog').showModal(); $('#savedDialogClose').focus();
     } catch(error) { $('#formError').textContent=friendly(error); }
-    finally { saving=false; $('#saveLesson').disabled=false; }
+    finally { saving=false; submitButtons.forEach(button=>button.disabled=false); }
   });
   $('#linksToggle').addEventListener('click',()=>{const nav=$('#navLinks'),open=!nav.classList.contains('open');nav.classList.toggle('open',open);$('#linksToggle').setAttribute('aria-expanded',String(open))});
   $('#logoutButton').addEventListener('click',()=>api.signOut().finally(()=>location.href='uaulingo-admin-alunos.html'));

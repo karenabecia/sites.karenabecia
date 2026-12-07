@@ -98,7 +98,7 @@
   $('#achievementTitle').addEventListener('input',()=>{if(!editingId)$('#achievementSlug').value=slugify($('#achievementTitle').value)});
   $('#panelLogoFile').addEventListener('change',event=>{
     const file=event.target.files?.[0];if(!file)return;
-    if(file.type!=='image/png'||file.size>15*1024*1024){$('#formError').textContent='Envie um PNG de até 15 MB.';event.target.value='';return}
+    if(file.type!=='image/png'||file.size>30*1024*1024){$('#formError').textContent='Envie um PNG de até 30 MB.';event.target.value='';return}
     selectedFile=file;setPreview(file,file.name);$('#formError').textContent='';
   });
   $('#achievementForm').addEventListener('submit',async event=>{

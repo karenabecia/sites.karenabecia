@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Métricas · Uaulingo</title>
+<link rel="icon" href="uaulingo-favicon.png">
+<style>
+
+:root{font-family:Arial,sans-serif;color:#063d2e;background:#f7f8f1}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}[hidden]{display:none!important}.shell{padding-left:235px}.sidebar{position:fixed;inset:0 auto 0 0;width:235px;overflow:auto;padding:27px 18px;background:linear-gradient(160deg,#063d2e,#071e22 65%,#1d0a3b);color:white}.logo{width:195px;max-width:100%;margin-bottom:40px}.nav-label{font:800 .65rem monospace;letter-spacing:.14em;color:#95c6a9}.nav-item{display:flex;align-items:center;gap:10px;color:#d8efe1;text-decoration:none;border:0;background:transparent;border-radius:10px;padding:12px;width:100%;font-weight:800;font-size:.87rem}.nav-item.active{color:#073e2d;background:#b5f8bd}.glyph{font:900 1.2rem monospace;width:24px;text-align:center}.workspace{min-height:100vh;padding:0 clamp(20px,3vw,48px) 60px;max-width:1400px;margin:auto}.topbar{min-height:77px;border-bottom:1px solid #dce9df;display:flex;align-items:center;justify-content:space-between}.topbar small{display:block;color:#647c70;font-weight:800;font-size:.68rem}.admin-chip{background:white;border:1px solid #dce9df;border-radius:50px;padding:10px 16px;font-weight:800}.head{padding:34px 0 16px}.head h1{font-size:clamp(2rem,3vw,3rem);margin:5px 0}.head p{color:#647c70}.panel{background:white;border:1px solid #dce9df;border-radius:16px;padding:24px;margin-top:20px;box-shadow:0 6px 0 #e9f0e7}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:block;font-weight:800;font-size:.82rem}.field input,.field select{display:block;width:100%;margin-top:7px;padding:11px;border:1px solid #bfd7c5;border-radius:8px;background:white;color:#063d2e}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.btn{border:0;border-radius:9px;padding:11px 16px;font-weight:900;background:#16c76a;color:#063d2e;text-decoration:none}.btn.secondary{background:#ecdefb;color:#5d278b}.btn:disabled{opacity:.45}.status{min-height:25px;color:#8b2551;font-weight:800}.list{display:grid;gap:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:15px;border:1px solid #dce9df;border-radius:10px}.row strong,.row small{display:block}.row small{color:#647c70;margin-top:5px}.row a{color:#6b2ca4;font-weight:800}.badge{display:inline-block;border-radius:20px;background:#ede9ee;padding:5px 9px;font-size:.7rem;font-weight:900}.badge.open{background:#d8f8e4;color:#087744}.badge.closed{background:#fae6e6;color:#9a3939}@media(max-width:700px){.shell{padding-left:0}.sidebar{position:static;width:auto;height:auto;padding:12px;display:flex;flex-wrap:wrap;gap:4px}.logo{width:130px;margin:0 100% 0 0}.nav-label{display:none}.nav-item{width:auto;padding:8px}.workspace{padding:0 16px 40px}.grid{grid-template-columns:1fr}.row{align-items:flex-start;flex-direction:column}}
+.row-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}.row-actions .btn{white-space:nowrap}.row-actions .btn.secondary{border:1px solid #d9c7ec}.row-actions .btn:focus-visible{outline:3px solid #a837f2;outline-offset:2px}@media(max-width:700px){.row-actions{justify-content:flex-start}}.survey-option{display:flex;align-items:center;gap:.65rem;margin-top:1rem;font-weight:800;font-size:.9rem}.survey-option input{width:1rem;height:1rem;accent-color:#087744}
+.metric-filters{display:flex;gap:1rem;flex-wrap:wrap;align-items:end}.metric-filters .field{flex:1 1 225px}
+.metric-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:14px;margin:20px 0}
+.metric-card{background:white;border:1px solid #dce9df;border-radius:14px;padding:18px;min-width:0}
+.metric-card strong{display:block;margin:.5rem 0;font-size:clamp(1.7rem,4vw,2.4rem);font-variant-numeric:tabular-nums}
+.metric-card small,.metric-note{color:#496759;line-height:1.45}
+.metric-distributions{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:18px;align-items:start}
+.metric-chart-stack{display:grid;gap:18px}
+.metric-chart{border:1px solid #dce9df;border-radius:13px;background:#fcfdfa;padding:clamp(12px,2vw,20px)}
+.metric-chart h3{margin:0 0 14px}
+.metric-chart-header,.metric-bar{display:grid;grid-template-columns:minmax(4rem,1fr) minmax(2rem,1.65fr) 4.5rem 3.6rem;gap:8px;align-items:center}
+.metric-chart-header{padding:0 0 7px;border-bottom:1px solid #dce9df;color:#496759;font-size:.72rem;font-weight:800}
+.metric-chart-header span:nth-last-child(-n+2),.metric-bar .metric-count,.metric-bar .metric-percent{text-align:right}
+.metric-bar{padding:7px 0;font-size:.84rem;border-bottom:1px solid #e9f0e7;font-variant-numeric:tabular-nums}
+.metric-bar:last-child{border-bottom:0}.metric-caption{font-weight:700}.metric-count{font-weight:800}.metric-percent{color:#496759}
+.metric-track{display:flex;height:9px;border-radius:6px;background:#e4ede6;overflow:hidden}
+.metric-fill{height:100%;border-radius:inherit;background:#16734b}
+.metric-chart-purple .metric-fill{background:#7637a4}.metric-bar.is-zero .metric-caption,.metric-bar.is-zero .metric-count{color:#496759}
+@media(max-width:430px){.metric-chart-header,.metric-bar{grid-template-columns:minmax(3.5rem,1fr) minmax(1.3rem,1fr) 3.75rem 3.2rem;gap:5px}.metric-chart-header{font-size:.68rem}}
+.metric-table{overflow-x:auto}.metric-table table{width:100%;border-collapse:collapse;min-width:37rem}
+.metric-table :is(th,td){padding:12px;text-align:left;border-bottom:1px solid #e1ebe3;vertical-align:top}.metric-table small{display:block;margin-top:4px;color:#496759}
+@media(max-width:730px){.metric-distributions{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell" id="page" hidden>
+  <aside class="sidebar" aria-label="Menu da equipe">
+    <img class="logo" src="uaulingo-logo.png" alt="Uaulingo">
+    <p class="nav-label">ÁREA DA EQUIPE</p>
+    <a class="nav-item" href="uaulingo-admin-alunos.html"><span class="glyph">▦</span>Alunos</a>
+    <a class="nav-item" href="uaulingo-admin-conteudos.html"><span class="glyph">▣</span>Conteúdos</a>
+    <a class="nav-item" href="uaulingo-admin-presenca.html"><span class="glyph">✓</span>Lista de presença</a>
+    <span class="nav-item active" data-admin-metricas aria-current="page"><span class="glyph">▥</span>Métricas</span>
+    <a class="nav-item" href="uaulingo-admin-desafios.html"><span class="glyph">◆</span>Desafios</a>
+    <a class="nav-item" href="uaulingo-admin-conquistas.html"><span class="glyph">★</span>Conquistas</a>
+    <a class="nav-item" href="uaulingo-admin-atendimentos.html"><span class="glyph">▤</span>Atendimentos</a>
+    <button class="nav-item" id="logoutButton" type="button"><span class="glyph">⇥</span>Sair</button>
+  </aside>
+  <main class="workspace">
+    <header class="topbar"><div><small>PAINEL INTERNO</small><strong>Métricas</strong></div><span class="admin-chip">Equipe</span></header>
+    <section class="head"><h1>Métricas</h1><p>Acompanhe presenças e respostas da pesquisa por aula.</p></section>
+    <section class="panel metric-filters" aria-label="Filtros">
+      <label class="field">Implementação<select id="implementationFilter"><option value="">Todas</option></select></label>
+      <label class="field">Aula<select id="lessonFilter"><option value="">Todas</option></select></label>
+      <button class="btn secondary" id="refreshMetrics" type="button">Atualizar</button>
+    </section>
+    <p id="metricsStatus" role="status" class="metric-note">Carregando métricas…</p>
+    <div id="metricsResults" hidden>
+      <div class="metric-cards">
+        <section class="metric-card">Presenças<strong id="presentCount">0</strong><small>Cada presença conta na aula em que foi registrada.</small></section>
+        <section class="metric-card">Respostas à pesquisa<strong id="responseCount">0</strong><small id="responseRate"></small></section>
+        <section class="metric-card">Nota média<strong id="meanRating">—</strong><small>Escala de avaliação de 1 a 10.</small></section>
+      </div>
+      <section class="panel">
+        <h2>Resultados da pesquisa de NPS</h2>
+        <p class="metric-note" id="surveyEmpty" hidden></p>
+        <div id="surveyResults" hidden>
+          <p class="metric-note" id="chartResponseBase"></p>
+          <div class="metric-distributions">
+            <section class="metric-chart" aria-label="Notas da avaliação"><h3>Notas da avaliação</h3><div class="metric-chart-header"><span>Nota</span><span aria-hidden="true"></span><span>Respostas</span><span>%</span></div><div id="ratingChart"></div></section>
+            <div class="metric-chart-stack">
+              <section class="metric-chart metric-chart-purple" aria-label="Aplicabilidade do conteúdo"><h3>O conteúdo foi aplicável?</h3><div class="metric-chart-header"><span>Opção</span><span aria-hidden="true"></span><span>Respostas</span><span>%</span></div><div id="applicabilityChart"></div></section>
+              <section class="metric-chart metric-chart-purple" aria-label="Dificuldade das aulas"><h3>Qual foi a dificuldade?</h3><div class="metric-chart-header"><span>Opção</span><span aria-hidden="true"></span><span>Respostas</span><span>%</span></div><div id="difficultyChart"></div></section>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="panel"><h2>Por aula</h2>
+        <div class="metric-table"><table><thead><tr><th scope="col">Aula</th><th scope="col">Lista</th><th scope="col">Presentes</th><th scope="col">Respostas</th><th scope="col">Nota média</th></tr></thead><tbody id="lessonRows"></tbody></table></div>
+        <p class="metric-note">As respostas abertas podem ser baixadas na <a href="uaulingo-admin-presenca.html">Lista de presença</a>.</p>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="uaulingo-supabase.js"></script>
+<script src="uaulingo-admin-notification-center.js"></script>
+<script src="uaulingo-admin-profile.js?v=269e58475bf4"></script>
+<script src="uaulingo-admin-metricas.js?v=3963d22e704b"></script>
+</body>
+</html>

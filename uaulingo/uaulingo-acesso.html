@@ -48,6 +48,14 @@
       }
       const card=document.getElementById('card');
       const api=window.UauSupabase;
+      const materials=new URLSearchParams(location.search).get('materiais')||'';
+      const materialsKey='uaulingo-return-materials';
+      if(/^[1-9]\d{0,2}$/.test(materials))sessionStorage.setItem(materialsKey,materials);
+      function enterJourney(){
+        const target=materials||sessionStorage.getItem(materialsKey)||'';
+        sessionStorage.removeItem(materialsKey);
+        window.location.replace(/^[1-9]\d{0,2}$/.test(target)?'uaulingo.html?nivel='+target+'&materiais='+target:'uaulingo.html');
+      }
       if(new URLSearchParams(location.search).get('teste-real')==='1')sessionStorage.setItem('uaulingo-real-test','1');
       let view='login',pendingEmail='',linkPurpose='first';
       const loadingScreen=document.getElementById('loadingScreen'),loadingTrack=document.getElementById('loadingTrack'),loadingLabel=document.getElementById('loadingLabel'),loadingPercent=document.getElementById('loadingPercent');
@@ -89,7 +97,7 @@
             await api.redeemAccessCode(pendingEmail,code,password);
             await api.signIn(pendingEmail,password);
             try{await api.rpc('uaulingo_claim_student')}catch(error){await api.signOut();render('blocked');return}
-            showLoading('ENTRANDO NA JORNADA',null,760,true);window.location.replace('uaulingo.html');return;
+            showLoading('ENTRANDO NA JORNADA',null,760,true);enterJourney();return;
           }
           if(form.id==='emailForm'){
             pendingEmail=document.getElementById('email').value.trim().toLowerCase();linkPurpose=form.dataset.purpose;
@@ -111,7 +119,7 @@
             pendingEmail=document.getElementById('email').value.trim().toLowerCase();
             await api.signIn(pendingEmail,document.getElementById('password').value);
             try{await api.rpc('uaulingo_claim_student')}catch(error){await api.signOut();render('blocked');return}
-            showLoading('ENTRANDO NA JORNADA',null,760,true);window.location.replace('uaulingo.html');
+            showLoading('ENTRANDO NA JORNADA',null,760,true);enterJourney();
           }
         }catch(error){msg.textContent=error.message||'Não foi possível continuar. Tente novamente.';if(submit)submit.disabled=false}
       });
@@ -121,8 +129,8 @@
           const type=new URLSearchParams(location.hash.slice(1)).get('type');
           const accepted=await api.acceptPasswordLink();
           if(accepted&&(type==='recovery'||type==='invite')){pendingEmail=(await api.session())?.user?.email||'';linkPurpose=type==='invite'?'first':'recover';render('set');return}
-          if(accepted){await api.rpc('uaulingo_claim_student');redirecting=true;window.location.replace('uaulingo.html');return}
-          if(await api.session()){await api.rpc('uaulingo_claim_student');redirecting=true;window.location.replace('uaulingo.html')}
+          if(accepted){await api.rpc('uaulingo_claim_student');redirecting=true;enterJourney();return}
+          if(await api.session()){await api.rpc('uaulingo_claim_student');redirecting=true;enterJourney()}
         }catch{await api.signOut().catch(()=>{});render('login')}
         finally{if(!redirecting)loadingScreen.hidden=true}
       })();

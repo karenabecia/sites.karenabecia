@@ -78,7 +78,6 @@
 #view-ranking .ranking-prizes{margin-top:20px;text-align:center;padding:24px}
 #view-ranking .ranking-prizes strong{display:block;margin-top:8px;font:800 1.5rem 'Space Grotesk',sans-serif;color:#7130a5}
 #view-ranking #lastMovement p{margin:12px 0 0;font-weight:800;color:#7130a5}
-#view-achievements .achievement-grid{display:block}
 #view-achievements .achievement-coming{display:grid;justify-items:center;gap:14px;padding:35px 20px;text-align:center;background:linear-gradient(110deg,#e7f7e9,#f3e8ff);border:2px solid #d8c9e8;border-radius:10px}
 #view-achievements .achievement-coming>strong{font:900 clamp(1.8rem,4vw,2.8rem) 'Space Grotesk',sans-serif;color:#612b97}
 #view-achievements .achievement-mascots{display:flex;gap:15px;justify-content:center;align-items:center}
