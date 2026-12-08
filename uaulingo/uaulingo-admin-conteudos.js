@@ -47,15 +47,47 @@
     cards.forEach((card,index) => { card.querySelector('.lesson-card-header strong').textContent=`Aula ${index+1}`; card.querySelector('.remove-lesson').hidden=cards.length===1 || !canManage; });
     $('#addLessonInImplementation').hidden=cards.length>=3 || !canManage;
   }
+
+  function formatLessonSummary(field, action) {
+    let start=field.selectionStart,end=field.selectionEnd;
+    let replacement='\n', selection='end';
+    if(action==='bold'){
+      const selected=field.value.slice(start,end)||'texto';
+      replacement=selected.split('\n').map(line=>line.replace(/^(\s*(?:(?:[-*•]|\d+\.)\s+)?)(\S(?:.*\S)?)(\s*)$/, '$1**$2**$3')).join('\n');
+      selection='select';
+    }else if(action==='bullet'){
+      start=start>0?field.value.lastIndexOf('\n',start-1)+1:0;
+      if(end>start&&field.value[end-1]==='\n')end--;
+      const lineEnd=field.value.indexOf('\n',end);
+      end=lineEnd===-1?field.value.length:lineEnd;
+      replacement=field.value.slice(start,end).split('\n').map(line=>
+        /^\s*[-*•]\s+/.test(line)?line:'- '+(line.trim()||'tópico')).join('\n');
+      selection='select';
+    }
+    if(field.value.length-(end-start)+replacement.length>field.maxLength)return;
+    field.setRangeText(replacement,start,end,selection);
+    field.focus();
+    if(action==='bold'&&replacement.startsWith('**')&&replacement.endsWith('**')&&!replacement.includes('\n'))field.setSelectionRange(start+2,start+replacement.length-2);
+    if(action==='bullet'&&replacement==='- tópico')field.setSelectionRange(start+2,start+replacement.length);
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  function updateLessonSummaryPreview(field) {
+    const preview=field.closest('.lesson-card').querySelector('.lesson-summary-preview .lesson-rich');
+    preview.innerHTML=window.UauLessonSummary.render(field.value)||'<p>O resumo ainda está vazio.</p>';
+  }
+
   function addLesson(data={}) {
     if ($('#lessons').children.length>=3) return;
     const card=document.createElement('section'); card.className='lesson-card'; card.dataset.completedAt=data.completed_at || '';card.dataset.releasedAt=data.content_released_at||'';
     card.innerHTML=`<div class="lesson-card-header"><strong>Aula</strong><button class="btn soft remove-lesson" type="button">Remover aula</button></div><label class="field"><span>Nome da aula</span><input class="lesson-title" maxlength="160" placeholder="Ex.: Primeiros passos no Excel" value="${esc(data.title)}" required></label><div class="field-grid"><label class="field"><span>Data</span><input class="lesson-day" type="date" value="${esc(lessonDate(data))}"></label><label class="field"><span>Horário</span><input class="lesson-time" type="time" value="${esc(lessonTime(data))}"></label></div><div class="field-grid"><label class="field"><span>Quem apresenta</span><input class="lesson-instructors" maxlength="120" placeholder="Karen, Jéssica..." value="${esc(data.instructors)}"></label><label class="field"><span>Duração (min)</span><input class="lesson-duration" type="number" min="15" max="600" value="${Number(data.duration_minutes)||60}" required></label></div><label class="field"><span>O que você vai aprender</span><textarea class="lesson-outcomes" maxlength="10000" placeholder="Descreva o que esta aula ensina.">${esc(data.learning_outcomes)}</textarea></label><div class="section-title">MATERIAIS DA AULA</div><p class="section-note">Adicione os links que os alunos poderão acessar antes da aula e junto da gravação.</p><div class="pre-class-list"></div><button class="btn soft add-pre-class" type="button">+ Adicionar material</button><div class="section-title">APÓS A AULA AO VIVO</div><label class="completed-check"><input class="lesson-completed" type="checkbox" ${data.completed_at?'checked':''}> Aula realizada</label><div class="lesson-page-field" ${data.completed_at?'':'hidden'}><label class="field"><span>Gravação da aula na Hotmart</span><input class="lesson-recording" type="url" inputmode="url" placeholder="https://..." value="${esc(data.recording_url)}"></label></div>`;
-    card.querySelector('.lesson-page-field').insertAdjacentHTML('beforeend',`<div class="section-title">PÁGINA DA AULA</div><p class="section-note">Prepare o vídeo e o resumo. A página só aparece para o aluno quando você marcar “Liberar conteúdo” e salvar.</p><label class="field"><span>Código de incorporação VTurb</span><textarea class="lesson-embed" maxlength="5000" placeholder="Cole o código de incorporação do vídeo">${esc(data.video_embed_code||data.video_embed_url||'')}</textarea></label><label class="field"><span>Resumo da aula</span><textarea class="lesson-summary" maxlength="12000" placeholder="O que aconteceu no encontro e por onde começar">${esc(data.lesson_summary||'')}</textarea></label><label class="completed-check"><input class="lesson-released" type="checkbox" ${data.content_released_at?'checked':''}> Liberar conteúdo para os alunos ao salvar</label>`);
+    card.querySelector('.lesson-page-field').insertAdjacentHTML('beforeend',`<div class="section-title">PÁGINA DA AULA</div><p class="section-note">Prepare o vídeo e o resumo. A página só aparece para o aluno quando você marcar “Liberar conteúdo” e salvar.</p><label class="field"><span>Código de incorporação VTurb</span><textarea class="lesson-embed" maxlength="5000" placeholder="Cole o código de incorporação do vídeo">${esc(data.video_embed_code||data.video_embed_url||'')}</textarea></label><div class="lesson-summary-tools" role="group" aria-label="Formatação do resumo"><button class="btn soft" type="button" data-summary-format="bold"><strong>Negrito</strong></button><button class="btn soft" type="button" data-summary-format="bullet">• Tópicos</button><button class="btn soft" type="button" data-summary-format="break">Quebra de linha</button></div><label class="field"><span>Resumo da aula</span><textarea class="lesson-summary" maxlength="12000" placeholder="O que aconteceu no encontro e por onde começar">${esc(data.lesson_summary||'')}</textarea></label><details class="lesson-summary-preview"><summary>Prévia para o aluno</summary><div class="lesson-rich"></div></details><label class="completed-check"><input class="lesson-released" type="checkbox" ${data.content_released_at?'checked':''}> Liberar conteúdo para os alunos ao salvar</label>`);
     $('#lessons').appendChild(card);
     window.UauLessonMaterials.list(data).forEach(item=>addPreClass(card.querySelector('.pre-class-list'),item));
     card.querySelectorAll('input,textarea').forEach(input=>input.disabled=!canManage);
-    card.querySelector('.add-pre-class').hidden=!canManage; updateLessonControls();
+    card.querySelector('.add-pre-class').hidden=!canManage;
+    card.querySelectorAll('[data-summary-format]').forEach(button=>button.disabled=!canManage);
+    updateLessonSummaryPreview(card.querySelector('.lesson-summary'));
+    updateLessonControls();
   }
   function render() {
     const query=$('#search').value.trim().toLocaleLowerCase('pt-BR');
@@ -200,7 +232,12 @@
   $('#addLessonInImplementation').addEventListener('click',()=>addLesson());
   $('#closeEditor').addEventListener('click',closeEditor); $('#cancelEditor').addEventListener('click',closeEditor);
   $('#editor').addEventListener('click',event=>{if(event.target.id==='editor')closeEditor()});
+  $('#lessons').addEventListener('input',event=>{
+    if(event.target.matches('.lesson-summary')) updateLessonSummaryPreview(event.target);
+  });
   $('#lessons').addEventListener('click',event=>{
+    const format=event.target.closest('[data-summary-format]');
+    if(format&&canManage){formatLessonSummary(format.closest('.lesson-card').querySelector('.lesson-summary'),format.dataset.summaryFormat);return;}
     const remove=event.target.closest('.remove-lesson');
     if(remove){if($('#lessons').children.length>1){remove.closest('.lesson-card').remove();updateLessonControls()}return}
     const add=event.target.closest('.add-pre-class');

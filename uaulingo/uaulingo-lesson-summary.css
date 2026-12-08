@@ -1,0 +1,12 @@
+.lesson-rich{line-height:1.65;overflow-wrap:anywhere}
+.lesson-rich p,.lesson-rich ul,.lesson-rich ol{margin:0 0 .75em}
+.lesson-rich>:last-child{margin-bottom:0}
+.lesson-rich ul,.lesson-rich ol{padding-inline-start:1.4em}
+.lesson-rich li+li{margin-top:.25em}
+.lesson-rich strong{font-weight:750;color:var(--ink,#17352b)}
+.lesson-summary-tools{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.lesson-summary-tools .btn{min-height:36px;padding:5px 10px}
+.lesson-summary-preview{padding:10px 12px;margin:10px 0;border:1px solid #c8dfcf;border-radius:8px;background:#fff}
+.lesson-summary-preview summary{cursor:pointer;font-weight:700}
+.lesson-summary-preview .lesson-rich{margin-top:8px}
+.lesson-live-row .lesson-rich{margin-top:8px}
