@@ -139,12 +139,14 @@
         api.table('uaulingo_achievements','?select=id,title,certificate_enabled,certificate_image_path'),
         api.table('uaulingo_xp_ledger',`?select=id,implementation_id,source,xp,reason,created_at,awarded_by,reverses_xp_id&student_id=eq.${u.id}&order=created_at.desc`),
         api.table('uaulingo_implementations','?select=id,title,implementation_number&order=implementation_number.asc'),
-        api.table('uaulingo_term_acceptances',`?select=accepted_at,document_version&student_id=eq.${u.id}&document_version=eq.2026-11-10&limit=1`),
+        api.rpc('staff_term_acceptance_details',{p_student_id:u.id}),
         api.table('uaulingo_study_diagnoses',`?select=result_key,completed_at&student_id=eq.${u.id}&order=completed_at.desc&limit=5`),
         api.rpc('student_access_history',{p_student_id:u.id}).catch(()=>null),
         api.table('uaulingo_study_course_progress',`?select=result_key,course_name&student_id=eq.${u.id}`)
       ]);
-      u.termAcceptedAt=termAcceptances[0]?.accepted_at||null;
+      u.termAcceptedAt=termAcceptances?.accepted_at||null;
+      u.termRecordedByStaff=!!termAcceptances?.recorded_by_staff;
+      u.termReference=termAcceptances?.reference||'';
       u.studyDiagnoses=studyDiagnoses;u.studyProgress=studyProgress;
       u.accessHistory=Array.isArray(accessHistory)?accessHistory.map(row=>displayAccess(row.accessed_at)):null;
       u.achievementDefinitions=definitions;u.implementations=implementations;
@@ -187,7 +189,7 @@
         certificateReady:!!(byId.get(item.achievement_id)?.certificate_enabled&&byId.get(item.achievement_id)?.certificate_image_path),
         certificateEnabled:!!byId.get(item.achievement_id)?.certificate_enabled
       }));
-    } catch(error) {u.achievements=[];u.achievementDefinitions=[];u.implementations=[];u.firstLevel=null;u.ledger=[];u.termAcceptedAt=null;u.studyDiagnoses=[];u.studyProgress=[];u.accessHistory=null;toast('Não foi possível carregar os detalhes: '+friendlyError(error))}
+    } catch(error) {u.achievements=[];u.achievementDefinitions=[];u.implementations=[];u.firstLevel=null;u.ledger=[];u.termAcceptedAt=null;u.termRecordedByStaff=false;u.termReference='';u.studyDiagnoses=[];u.studyProgress=[];u.accessHistory=null;toast('Não foi possível carregar os detalhes: '+friendlyError(error))}
     const activity = {
       accesses: Array.isArray(u.accessHistory)&&u.accessHistory.length ? u.accessHistory : (u.lastAccess!=='—'?[u.lastAccess]:[]),
       completed,
@@ -208,7 +210,7 @@
       return `<li><span class="activity-dot purple-dot"></span><span><strong> ${points>0?'+':''}${esc(points)} XP · ${esc(row.reason||row.source)}</strong><small>${esc(displayDate(row.created_at))}${isReversed?' · Estornado':''}</small></span>${canReverse?`<button class="btn small soft" type="button" data-xp-adjust="${esc(row.id)}" data-user="${esc(u.id)}">Estornar</button>`:''}</li>`;
     },'Nenhum ponto lançado.');
     modal(u.name, 'Cadastro e acesso do aluno', `
-      <div class="detail-grid"><div><small>STATUS</small><strong>${u.status === 'active' ? 'Ativo' : 'Bloqueado'}</strong></div><div><small>XP TOTAL</small><strong>${esc(u.xp || 0)}</strong></div><div><small>ITENS CONCLUÍDOS</small><strong>${steps&&activity.completed ? activity.completed.length : '—'}</strong></div><div><small>DÚVIDAS</small><strong>${activity.doubts?.length ?? '—'}</strong></div><div><small>TRILHA DE ESTUDOS</small><strong>${u.studyDiagnoses?.length?'Concluída':'Não realizada'}</strong></div><div><small>TERMOS DE ACESSO</small><strong>${u.termAcceptedAt?'Aceito':'Pendente'}</strong>${u.termAcceptedAt?`<small>${esc(new Date(u.termAcceptedAt).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))}</small>`:''}</div></div>
+      <div class="detail-grid"><div><small>STATUS</small><strong>${u.status === 'active' ? 'Ativo' : 'Bloqueado'}</strong></div><div><small>XP TOTAL</small><strong>${esc(u.xp || 0)}</strong></div><div><small>ITENS CONCLUÍDOS</small><strong>${steps&&activity.completed ? activity.completed.length : '—'}</strong></div><div><small>DÚVIDAS</small><strong>${activity.doubts?.length ?? '—'}</strong></div><div><small>TRILHA DE ESTUDOS</small><strong>${u.studyDiagnoses?.length?'Concluída':'Não realizada'}</strong></div><div><small>TERMOS DE ACESSO</small><strong>${u.termAcceptedAt?'Aceito':'Pendente'}</strong>${u.termAcceptedAt?`<small>${esc(displayDate(u.termAcceptedAt))}${u.termRecordedByStaff?' · Registrado pela equipe':''}</small>`:''}${u.termReference?`<small>${esc(u.termReference)}</small>`:''}</div></div>
       <div class="detail-columns"><section class="detail-section"><h3>Histórico de acessos</h3><p class="empty-detail">Até 20 sessões recentes · horário de Brasília.</p>${list(activity.accesses, date => `<li><span class="activity-dot green-dot"></span><span>${esc(date)}</span></li>`, 'Nenhum acesso registrado.')}<button class="btn small soft" type="button" data-all-access="${esc(u.id)}">Ver todos os acessos</button></section>
       <section class="detail-section"><h3>Itens concluídos</h3>${completedSection}${completedWarning}</section></div>
       <section class="detail-section"><h3>Dúvidas</h3>${doubtsSection}</section>
@@ -234,11 +236,14 @@
     if(student.firstLevel)phases.set(student.firstLevel.id,{implementation_id:student.firstLevel.id,level_number:1,level_title:student.firstLevel.title});
     for(const row of rows)phases.set(row.implementation_id,row);
     const phasesHtml=[...phases.values()].map(row=>'<option value="'+esc(row.implementation_id)+'">Nível '+esc(row.level_number)+' · '+esc(row.level_title)+'</option>').join('');
+    const todayInBrasilia=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
     return '<form id="manualStageForm" data-user="'+esc(student.id)+'" class="award-form">'+
       '<h4>Concluir etapa do mapa</h4>'+
       '<label class="field"><span>Fase</span><select name="implementation" required><option value="">Selecione</option>'+phasesHtml+'</select></label>'+
       '<label class="field"><span>Etapa</span><select name="stage" required disabled><option value="">Selecione</option></select></label>'+
       '<label class="field"><span>Pontuação</span><select name="percent" required disabled><option value="100">100% do XP</option><option value="50">50% do XP</option></select></label>'+
+      '<div class="manual-term-fields" hidden><label class="field"><span>Data do aceite</span><input type="date" name="termDate" min="2026-11-10" max="'+todayInBrasilia+'" value="'+todayInBrasilia+'" disabled required></label>'+ 
+      '<label class="field"><span>Referência do aceite recebido</span><input name="termReference" maxlength="250" minlength="3" placeholder="Ex.: atendimento nº 123" disabled required></label></div>'+ 
       '<button class="btn purple" type="submit" disabled>Marcar como concluída</button>'+
       '<p class="manual-stage-feedback" role="status"></p></form>';
   }
@@ -259,26 +264,35 @@
         const status=student?.firstLevel?.completed[option.stage]?' · Concluída':' · Indisponível';
         return '<option value="'+esc(option.stage)+'"'+(enabled?'':' disabled')+'>'+esc(option.label)+(enabled?'':status)+'</option>';
       }).join('');
-      if(firstLevel)stages.insertAdjacentHTML('beforeend','<option disabled>Termo de acesso · '+(student.termAcceptedAt?'Aceito':'Aceite pelo aluno')+'</option>');
+      if(firstLevel)stages.insertAdjacentHTML('beforeend',student.termAcceptedAt?'<option disabled>Termo de acesso · Aceito</option>':'<option value="terms">Termo de acesso</option>');
     }
     const selected=rows.find(row=>row.stage===stages.value);
     const percent=Number(form.elements.percent.value);
+    const term=firstLevel&&stages.value==='terms'&&!student.termAcceptedAt;
     stages.disabled=!firstLevel&&!rows.length;
-    form.elements.percent.disabled=!selected;
-    form.querySelector('button').disabled=!selected;
+    form.elements.percent.disabled=!selected||term;
+    form.elements.termDate.disabled=!term;
+    form.elements.termReference.disabled=!term;
+    form.querySelector('.manual-term-fields').hidden=!term;
+    const submit=form.querySelector('button');
+    submit.disabled=!selected&&!term;
+    submit.textContent=term?'Registrar aceite recebido':'Marcar como concluída';
     const feedback=form.querySelector('.manual-stage-feedback');
-    feedback.textContent=selected
+    feedback.textContent=term?'Informe a data e onde ficou registrado o aceite do aluno. Esta etapa vale 0 XP.':selected
       ? '+'+Math.max(0,Math.round(selected.base_xp*percent/100)-selected.credited_xp)+' XP a creditar'+
         (selected.credited_xp?' · '+selected.credited_xp+' XP já recebidos nesta etapa':'')
-      : firstLevel&&!rows.length?'Nenhuma etapa de Primeiros passos disponível para conclusão manual.':'';
+      : firstLevel&&!rows.length&&student.termAcceptedAt?'Nenhuma etapa de Primeiros passos disponível para conclusão manual.':'';
   }
   async function submitManualStage(form){
     const button=form.querySelector('button'),feedback=form.querySelector('.manual-stage-feedback');
     const studentId=form.dataset.user;
     button.disabled=true;
+    const term=form.elements.stage.value==='terms';
     let result;
     try{
-      result=await api.rpc('complete_stage_manually',{
+      result=term?await api.rpc('staff_record_term_acceptance',{
+        p_student_id:studentId,p_accepted_on:form.elements.termDate.value,p_reference:form.elements.termReference.value.trim()
+      }):await api.rpc('complete_stage_manually',{
         p_student_id:studentId,p_implementation_id:form.elements.implementation.value,
         p_stage:form.elements.stage.value,p_percent:Number(form.elements.percent.value)
       });
@@ -287,7 +301,7 @@
       button.disabled=false;
       return;
     }
-    toast('Etapa concluída · +'+result.xp_earned+' XP.');
+    toast(term?'Aceite do termo registrado.':'Etapa concluída · +'+result.xp_earned+' XP.');
     try{await loadUsers();if(form.isConnected)await showDetails(studentId)}
     catch{if(form.isConnected)feedback.textContent='Etapa registrada. Reabra os detalhes para atualizar.'}
   }

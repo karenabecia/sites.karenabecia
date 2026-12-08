@@ -608,7 +608,7 @@
     window.UauSupabase.rpc('uaulingo_onboarding_attendance_list').then(id=>id?window.UauSupabase.rpc('uaulingo_attendance_status',{p_list_id:id}):null).then(result=>{const button=$('#onboardingAttendanceLink');if(button&&$('#modalScrim').classList.contains('show'))button.style.display=result?.open?'':'none'}).catch(()=>{});
   }
   function openIntroStep(kind){
-    if(kind==='terms'){const done=stepComplete(0,'terms');const acceptedAt=termAcceptanceDate();const acceptanceMessage=`✓ Seu aceite já foi registrado${acceptedAt?' em '+acceptedAt:''}.`;openModal('Termo vitalício',`<div class="terms-document"><iframe id="termsReader" title="Termos de Uso de 10/11/2026" src="uaulingo-termo-vitalicio-2026-11-10.html"></iframe></div><div class="terms-actions">${done?`<strong class="terms-done">${acceptanceMessage}</strong>`:'<label class="terms-consent"><input type="checkbox" id="termsConfirm" disabled> Li e concordo com os Termos de acesso</label>'}<a class="btn btn-ghost" href="uaulingo-termo-vitalicio-2026-11-10.pdf" download>↓ Baixar termo em PDF</a>${done?'':'<button class="btn btn-primary" id="termsAccept" type="button" disabled>Registrar meu aceite</button>'}</div>`);$('#termsReader').addEventListener('load',()=>{const check=$('#termsConfirm');if(check)check.disabled=false},{once:true});return}
+    if(kind==='terms'){const done=stepComplete(0,'terms');const acceptedAt=termAcceptanceDate();const acceptanceMessage=`✓ Seu aceite já foi registrado${acceptedAt?' em '+acceptedAt:''}.`;openModal('Termo vitalício',`<div class="terms-document"><iframe id="termsReader" title="Termos de Uso de 10/11/2026" src="uaulingo-termo-vitalicio-2026-11-10.html"></iframe></div><div class="terms-actions">${done?`<strong class="terms-done">${acceptanceMessage}</strong>`:'<label class="terms-consent"><input type="checkbox" id="termsConfirm"> Li e concordo com os Termos de acesso</label>'}<a class="btn btn-ghost" href="uaulingo-termo-vitalicio-2026-11-10.html" target="_blank" rel="noopener">Abrir termo em outra aba</a><a class="btn btn-ghost" href="uaulingo-termo-vitalicio-2026-11-10.pdf" download>↓ Baixar termo em PDF</a>${done?'':'<button class="btn btn-primary" id="termsAccept" type="button" disabled>Registrar meu aceite</button>'}</div>`);return}
     if(kind==='lesson'){window.UauTour?.open();return}
     if(kind==='quiz'){openModal('Grupo de atualizações','<div class="whatsapp-group-intro"><p>Este é um grupo silencioso de WhatsApp para você receber todas as atualizações do Uau Língo em primeira mão.</p><a class="btn btn-primary group-join-link" href="https://sndflw.com/i/jtZkkNCTElgm031AcyNI" target="_blank" rel="noopener noreferrer">Entre no grupo ↗</a><p class="group-return-note">Depois de entrar, volte aqui e confirme sua participação.</p><button class="btn btn-ghost" id="confirmWhatsappGroup" '+(state.quizzes.includes(0)?'disabled':'')+'>'+(state.quizzes.includes(0)?'✓ Entrada confirmada':'Já entrei no grupo, liberar XP')+'</button></div>');return}
     const onboarding=moduleFor(0).lessons?.[0];
@@ -1386,13 +1386,18 @@
     else openLesson(point.index);
   }
   async function acceptTerms(button){
-    if(stepComplete(0,'terms'))return;
+    if(stepComplete(0,'terms')||!$('#termsConfirm')?.checked)return;
     button.disabled=true;button.textContent='Registrando…';
     try{
       if(studentContext.preview)localStorage.setItem('uaulingo-demo-terms-2026-11-10',new Date().toISOString());
-      else{await window.UauSupabase.table('uaulingo_term_acceptances','?on_conflict=student_id,document_version',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates'},body:JSON.stringify({student_id:studentContext.studentId,document_version:'2026-11-10'})});const saved=await window.UauSupabase.table('uaulingo_term_acceptances',`?select=accepted_at&student_id=eq.${studentContext.studentId}&document_version=eq.2026-11-10&limit=1`);if(!saved[0]?.accepted_at)throw new Error('O aceite ainda não aparece no seu cadastro. Tente novamente.');studentContext.termAccepted=true;studentContext.termAcceptedAt=saved[0].accepted_at;}
+      else{
+        const acceptedAt=await window.UauSupabase.rpc('accept_my_term',{p_document_version:'2026-11-10'});
+        if(!acceptedAt)throw Error('O aceite ainda não aparece no seu cadastro. Tente novamente.');
+        studentContext.termAccepted=true;
+        studentContext.termAcceptedAt=acceptedAt;
+      }
       refreshMap();renderStudentNotices();closeModal();showToast('Aceite do termo registrado.');
-    }catch(error){button.disabled=false;button.textContent='Tentar registrar novamente';showToast('Não foi possível registrar o aceite. Tente novamente.');console.error('Falha no aceite do termo:',error)}
+    }catch(error){button.disabled=!$('#termsConfirm')?.checked;button.textContent='Tentar registrar novamente';showToast('Não foi possível registrar o aceite. Tente novamente.');console.error('Falha no aceite do termo:',error)}
   }
   document.addEventListener('click',event=>{
     const target=event.target;
@@ -1467,7 +1472,7 @@
     if(id==='confirmReset'){state=defaults();localStorage.removeItem(SUBMISSIONS_STORE);localStorage.removeItem('uaulingo-demo-terms-2026-11-10');activeTicket=null;rankFilter=null;save();renderHeader();renderMapSummary();refreshMap();renderAchievements();renderRanking();renderSupport();closeModal();view('map');showToast('Demonstração reiniciada.');}
     if(id==='modalOk')closeModal();
   });
-  document.addEventListener('change',event=>{if(event.target.id==='termsConfirm')$('#termsAccept').disabled=!event.target.checked;});
+  document.addEventListener('change',event=>{if(event.target.id==='termsConfirm'){const accept=$('#termsAccept');if(accept&&accept.textContent!=='Registrando…')accept.disabled=!event.target.checked;}});
   $('#closeModal').onclick=closeModal;
   $('#modalScrim').onclick=event=>{if(event.target.id==='modalScrim')closeModal();};
   document.addEventListener('keydown',event=>{if(event.key==='Escape')closeModal();});
