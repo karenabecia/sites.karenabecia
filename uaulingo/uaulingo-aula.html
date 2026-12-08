@@ -15,7 +15,7 @@
     @media(max-width:850px){.layout{display:block}.sidebar{display:none}.topbar{height:60px;padding:0 18px}.mobile-brand{display:block}.mobile-brand img{display:block;width:95px;image-rendering:pixelated}.top-left strong{display:none}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:10;background:white;border-top:1px solid var(--line);justify-content:space-between;padding:7px 5px max(7px,env(safe-area-inset-bottom))}.mobile-nav a{display:grid;justify-items:center;gap:2px;min-width:0;flex:1;padding:5px 1px;color:#738278;font-size:.55rem;font-weight:800}.mobile-nav a span{font-size:1.05rem;font-family:monospace}.mobile-nav a.active{color:var(--green)}main{padding:22px 18px 100px}}
     @media(max-width:650px){.top-chip.division{display:none}.top-stats{gap:6px}.top-message,.notice-bell,.tour-help{width:34px;height:34px}.avatar{width:33px;height:33px}.top-chip{padding:6px 8px;font-size:.68rem}}
   </style>
-  <script src="uaulingo-supabase.js"></script>
+  <script src="uaulingo-lesson-materials.js"></script><script src="uaulingo-supabase.js"></script>
 </head>
 <body>
   <div class="layout">
@@ -71,8 +71,7 @@
           $('video').replaceWith(recording);
         }
         $('summary').textContent=lesson.lesson_summary||'';
-        const resources=Array.isArray(lesson.resources)?[...lesson.resources]:[];
-        if(https(lesson.materials_url))resources.push({title:'Material completo da aula',url:lesson.materials_url});
+        const resources=window.UauLessonMaterials.list(lesson);
         if(https(lesson.recording_url))resources.push({title:'Gravação na Hotmart',url:lesson.recording_url});
         for(const item of resources){if(!item?.title||!https(item.url))continue;const link=document.createElement('a');link.className='resource';link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.title+' ↗';$('resources').appendChild(link)}
         $('linksCard').hidden=!$('resources').children.length;
@@ -90,6 +89,7 @@
               card.hidden=result.status==='unavailable';
               button.hidden=result.status!=='available';
               if(result.status==='live')status.textContent='Você já concluiu esta aula pela lista de presença.';
+              else if(result.status==='manual')status.textContent='A equipe já marcou esta aula como concluída.';
               else if(result.status==='recorded')status.textContent=earned>0
                 ? 'Aula concluída. Você recebeu '+earned+' XP.'
                 : 'Você já concluiu esta aula pela gravação.';

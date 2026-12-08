@@ -5,7 +5,7 @@
   const formatDate=value=>value?value.split('-').reverse().join('/'):'A definir';
   const slugify=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
   const label=(yes,positive='Cadastrado',negative='Pendente')=>`<span class="tag ${yes?'yes':'no'}">${yes?positive:negative}</span>`;
-  let rows=[],students=[],grants=[],role='',editingId='',selectedFile=null,previewUrl='',thumbUrls=[],renderVersion=0;
+  let rows=[],students=[],grants=[],canManage=false,editingId='',selectedFile=null,previewUrl='',thumbUrls=[],renderVersion=0;
 
   function status(message,error=false){$('#pageStatus').textContent=message;$('#pageStatus').style.color=error?'#ae414d':'#577363'}
   function friendly(error){if(error?.code==='23505')return 'Já existe uma conquista com esse identificador.';if(error?.code==='42501')return 'Seu acesso não permite alterar conquistas.';return error?.message||'Não foi possível salvar. Tente novamente.'}
@@ -25,7 +25,7 @@
       <td>${esc(formatDate(row.release_date))}</td><td><strong>${Number(row.students_released)||0}</strong></td>
       <td>${label(row.certificate_enabled,'Sim','Não')}</td><td>${label(!!row.panel_logo_path)}</td>
       <td>${row.certificate_enabled?label(!!row.certificate_image_path):'<span class="tag no">Não se aplica</span>'}</td>
-      <td><div class="row-actions"><button class="btn soft" data-edit="${esc(row.id)}" ${role==='admin'?'':'disabled'}>Editar conquista</button>${row.certificate_enabled&&role==='admin'?`<a class="btn purple" href="uaulingo-admin-certificado.html?id=${encodeURIComponent(row.id)}">Editar certificado →</a>`:''}</div></td></tr>`).join(''):'<tr><td class="empty" colspan="7">Nenhuma conquista cadastrada.</td></tr>';
+      <td><div class="row-actions"><button class="btn soft" data-edit="${esc(row.id)}" ${canManage?'':'disabled'}>Editar conquista</button>${row.certificate_enabled&&canManage?`<a class="btn purple" href="uaulingo-admin-certificado.html?id=${encodeURIComponent(row.id)}">Editar certificado →</a>`:''}</div></td></tr>`).join(''):'<tr><td class="empty" colspan="7">Nenhuma conquista cadastrada.</td></tr>';
     for(const row of rows.filter(item=>item.panel_logo_path)){
       api.storageDownload(row.panel_logo_path).then(blob=>{
         if(version!==renderVersion)return;
@@ -82,7 +82,7 @@
     }
   }
   async function openModal(row){
-    if(role!=='admin'){status('Seu acesso permite consultar, mas não editar conquistas.',true);return}
+    if(!canManage){status('Seu acesso permite consultar, mas não editar conquistas.',true);return}
     editingId=row?.id||'';selectedFile=null;revokePreview();$('#achievementForm').reset();$('#formError').textContent='';
     $('#modalTitle').textContent=row?'Editar conquista':'Nova conquista';
     $('#modalIntro').textContent=row?'Ajuste a data, o certificado e o logo visível no painel dos alunos.':'Cadastre uma conquista para incluí-la na jornada.';
@@ -139,8 +139,8 @@
     const current=await api.session();if(!current?.user?.id){location.replace('uaulingo-admin-alunos.html');return}
     const staff=await api.table('uaulingo_staff',`?select=role&user_id=eq.${current.user.id}`);
     if(!staff.length){location.replace('uaulingo-admin-alunos.html');return}
-    role=staff[0].role;$('#page').hidden=false;
-    if(role!=='admin'){$('#addAchievement').disabled=true;$('#addAchievement').title='Somente administradoras podem alterar conquistas.'}
+    canManage=['admin','support'].includes(staff[0].role);$('#page').hidden=false;
+    if(!canManage){$('#addAchievement').disabled=true;$('#addAchievement').title='Somente administradoras podem alterar conquistas.'}
     await load();await window.UauLoading.complete();
   })().catch(async error=>{if(error?.status===401){location.replace('uaulingo-admin-alunos.html');return}$('#page').hidden=false;status(friendly(error),true);await window.UauLoading.complete()});
 })();

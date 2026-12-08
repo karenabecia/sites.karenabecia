@@ -204,7 +204,7 @@
 @media(max-width:740px){.implementation-grid{grid-template-columns:1fr}.implementation-xp{grid-template-columns:minmax(0,1fr) 78px}}
 @media(max-width:390px){.implementation-activities{gap:8px}.implementation-activity{padding:7px 8px}.implementation-xp .panel{padding:12px}}
 </style>
-  <link rel="stylesheet" href="uaulingo-map.css">
+  <link rel="stylesheet" href="uaulingo-map.css?v=74de484225e3">
   <link rel="stylesheet" href="uaulingo-student-theme.css">
   <style>
     .challenge-linkedin h2{margin:1.15em 0 .45em;font-size:1.25rem}
@@ -389,6 +389,7 @@
     return 0;
   }
   const stepNames={lesson:'aula',quiz:'quiz',challenge:'desafio',terms:'termo vitalício'};
+  const manuallyCompleted=(index,kind)=>!studentContext.preview&&!!etlProgress?.manual?.[index+1]?.includes(kind);
   function stepComplete(index,kind){
     if(!studentContext.preview&&index>0)return !!etlProgress?.modules?.[index+1]?.[kind];
     if(!studentContext.preview&&index===0&&kind==='challenge'&&etlProgress?.onboarding_lesson)return true;
@@ -572,7 +573,7 @@
     const releaseText=releaseDate?new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric'}).format(releaseDate):'A definir';
     const releasePending=locked;
     const pose=etlComplete?5:mod.pose||0,poseX=(pose%3)*50,poseY=pose>=3?100:0;
-    return `<section class="map-chapter world-${mod.world||'future'} ${index%2?'reverse':''} ${index===activeMapLevel()?'current-level':''} ${locked?'locked':''} ${etlComplete?'world-complete':''}" id="chapter-${index}" aria-label="Nível ${index+1}: ${esc(mod.title)}${locked?' bloqueado':''}">
+    return `<section class="map-chapter ${index>=2?'from-level-three ':''}world-${mod.world||'future'} ${index%2?'reverse':''} ${index===activeMapLevel()?'current-level':''} ${locked?'locked':''} ${etlComplete?'world-complete':''}" id="chapter-${index}" aria-label="Nível ${index+1}: ${esc(mod.title)}${locked?' bloqueado':''}">
       <div class="chapter-head"><span class="chapter-number">NÍVEL ${String(index+1).padStart(2,'0')}</span><div><small class="world-name">${esc(mod.ecosystem||'Novo ecossistema')}</small><h3>${esc(mod.title)}</h3><p>${esc(mod.subtitle)}</p></div><div class="chapter-date">${releasePending?`<small>LIBERAÇÃO DO MÓDULO</small><strong>${releaseText}</strong>`:''}<span>${locked?'▣ Bloqueado':completed+'/'+(index===0?4:3)+' etapas ✓'}</span></div></div>
       <div class="map-stage"><div class="terrain terrain-one" aria-hidden="true"></div><div class="terrain terrain-two" aria-hidden="true"></div><div class="terrain terrain-three" aria-hidden="true"></div><div class="scene-prop prop-one" aria-hidden="true"></div><div class="scene-prop prop-two" aria-hidden="true"></div>
       ${index===0?'<svg class="map-route" viewBox="0 0 1000 640" preserveAspectRatio="none" aria-hidden="true"><path class="route-edge" d="M500 0 C500 45 465 55 465 95 S480 185 480 240 S580 350 580 415 S420 490 420 555 S500 605 500 640"/><path class="route-fill" d="M500 0 C500 45 465 55 465 95 S480 185 480 240 S580 350 580 415 S420 490 420 555 S500 605 500 640"/></svg>':etl?`<svg class="map-route" viewBox="0 0 1000 690" preserveAspectRatio="none" aria-hidden="true"><path class="route-edge" d="M500 0 C500 55 440 68 440 138 C440 225 560 250 560 345 C560 455 460 474 460 552 C460 625 500 638 500 690"/><path class="route-fill" d="M500 0 C500 55 440 68 440 138 C440 225 560 250 560 345 C560 455 460 474 460 552 C460 625 500 638 500 690"/><path class="route-done" pathLength="100" style="stroke-dasharray:${etlComplete?100:state.quizzes.includes(index)?50:state.lessons.includes(index)?20:0} 100" d="M500 0 C500 55 440 68 440 138 C440 225 560 250 560 345 C560 455 460 474 460 552 C460 625 500 638 500 690"/></svg><span class="etl-clearing clearing-lesson" aria-hidden="true"></span><span class="etl-clearing clearing-quiz" aria-hidden="true"></span><span class="etl-clearing clearing-challenge" aria-hidden="true"></span>`:'<svg class="map-route" viewBox="0 0 1000 640" preserveAspectRatio="none" aria-hidden="true"><path class="route-edge" d="M500 0 C500 100 350 75 350 175 S650 235 650 338 S390 410 390 510 S500 575 500 640"/><path class="route-fill" d="M500 0 C500 100 350 75 350 175 S650 235 650 338 S390 410 390 510 S500 575 500 640"/></svg>'}
@@ -693,6 +694,7 @@
   function scheduleStep(icon,title,date,action,index,locked){return '<div class="schedule-step"><span class="mini-square">'+icon+'</span><div><strong>'+title+'</strong><small>'+date+'</small></div><button data-action="'+action+'" data-module="'+index+'"'+(locked?' disabled':'')+'>'+(locked?'Bloqueado':'Abrir →')+'</button></div>';}
   function studentLessonStatus(attendance,recording,recordingReleased,classHeld){
     if(attendance?.attended||recording?.status==='live')return {text:'✓ Concluída ao vivo',done:true};
+    if(recording?.status==='manual')return {text:'✓ Concluída pela equipe',done:true};
     if(recording?.status==='recorded')return {text:'✓ Concluída pela gravação',done:true};
     if(attendance?.open)return {text:'Lista de presença aberta',done:false};
     if(recordingReleased)return {text:'Gravação disponível',done:false};
@@ -733,7 +735,7 @@
       const lessonArgs={p_implementation_number:Number(link.dataset.implementationNumber),p_lesson_index:Number(link.dataset.lessonIndex)};
       const list=await api.rpc('uaulingo_lesson_attendance_list',lessonArgs);
       const attendance=list&&await api.rpc('uaulingo_attendance_status',{p_list_id:list});
-      const recording=released&&!attendance?.attended?await api.rpc('uaulingo_recording_status',lessonArgs).catch(()=>null):null;
+      const recording=(released||manuallyCompleted(lessonArgs.p_implementation_number-1,'lesson'))&&!attendance?.attended?await api.rpc('uaulingo_recording_status',lessonArgs).catch(()=>null):null;
       if(!row.isConnected)return;
       const phase=refreshImplementationLessonPhase(row);
       const result=studentLessonStatus(phase.held&&attendance?{...attendance,open:false}:attendance,recording,phase.released,phase.held);
@@ -769,14 +771,14 @@
     const outcomes=lesson.learning_outcomes?.trim()||'';
     const hasMaterialNotice=isEtl&&outcomes.startsWith(etlMaterialNotice);
     const summary=lesson.lesson_summary?.trim()||(hasMaterialNotice?'':outcomes);
-    const resources=Array.isArray(lesson.pre_class_content)?lesson.pre_class_content:[],links=[];
+    const resources=window.UauLessonMaterials.list(lesson),links=[];
     for(const resource of resources){
       const url=lessonHttpsUrl(resource?.url);
       if(url&&resource?.title)links.push('<li><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(resource.title)+' ↗</a></li>');
     }
     return (hasMaterialNotice?'<p class="lesson-overview"><strong>'+esc(etlMaterialNotice)+'</strong></p>':'')+
       (summary?'<p class="lesson-overview">'+esc(summary)+'</p>':'')+
-      (links.length?'<ul class="lesson-preclass" aria-label="Materiais antes da aula">'+links.join('')+'</ul>':'');
+      (links.length?'<ul class="lesson-preclass" aria-label="Materiais da aula">'+links.join('')+'</ul>':'');
   }
   const formatImplementationDay=day=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(day));
   function implementationXpDeadline(index){
@@ -947,6 +949,10 @@
   }
   function renderLiveEtlQuiz(exercise,index){
     const content=$('#quizContent');
+    if(manuallyCompleted(index,'quiz')){
+      content.innerHTML='<div class="quiz-shell"><button class="back-button" data-action="lesson" data-module="'+index+'">← Voltar à implementação</button><div class="quiz-card"><h1>'+esc(exercise.title||'Quiz da implementação')+'</h1><p>✓ Quiz concluído pela equipe.</p></div></div>';
+      return;
+    }
     content.innerHTML='<div class="quiz-shell"><button class="back-button" data-action="lesson" data-module="'+index+'">← Voltar à implementação</button><form class="quiz-card" id="liveEtlQuiz"><h1>'+esc(exercise.title||'Quiz da implementação')+'</h1><p class="activity-xp-preview" id="quizXpPreview" role="status" hidden></p>'+exercise.questions.map((question,index)=>
       '<fieldset style="margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:8px"><legend><strong>'+esc(question.prompt)+'</strong></legend>'+
       question.options.map((option,answer)=>'<label style="display:block;padding:5px"><input type="radio" required name="question-'+index+'" value="'+answer+'"> '+esc(option)+'</label>').join('')+
@@ -1060,8 +1066,10 @@
   }
   function showLiveEtlChallengeStatus(form,submission){
     const status=$('#liveEtlChallengeStatus'),review=$('#liveEtlChallengeReview');
-    const canSend=activityAvailable(Number(form.dataset.moduleIndex),'challenge');
-    if(submission?.status==='approved')status.textContent='Desafio aprovado pela equipe.';
+    const manual=manuallyCompleted(Number(form.dataset.moduleIndex),'challenge');
+    const canSend=!manual&&activityAvailable(Number(form.dataset.moduleIndex),'challenge');
+    if(manual)status.textContent='✓ Desafio concluído pela equipe.';
+    else if(submission?.status==='approved')status.textContent='Desafio aprovado pela equipe.';
     else if(submission?.status==='pending')status.textContent='Entrega enviada. Aguardando avaliação da equipe.';
     else if(submission?.status==='rejected')status.textContent='A equipe solicitou uma revisão.'+(canSend?' Envie o link atualizado.':'');
     else status.textContent=!canSend?'O desafio está fora do período de envio.':
@@ -1574,7 +1582,7 @@
 })();
 
 });</script>
-<script src="uaulingo-supabase.js"></script><script src="uaulingo-certificate.js"></script><script src="uaulingo-student-gate.js?v=ac8c05da34ae"></script><script src="uaulingo-student-study.js"></script><script src="uaulingo-student-inbox.js?v=2ab6b48b46f0"></script><script src="uaulingo-student-notifications.js"></script><script src="uaulingo-student-support.js?v=29d3b541c091"></script><script src="uaulingo-tour-guide-v4.js"></script>
+<script src="uaulingo-lesson-materials.js"></script><script src="uaulingo-supabase.js"></script><script src="uaulingo-certificate.js"></script><script src="uaulingo-student-gate.js?v=ac8c05da34ae"></script><script src="uaulingo-student-study.js"></script><script src="uaulingo-student-inbox.js?v=2ab6b48b46f0"></script><script src="uaulingo-student-notifications.js"></script><script src="uaulingo-student-support.js?v=29d3b541c091"></script><script src="uaulingo-tour-guide-v4.js"></script>
 </head>
 <body>
   <div class="uau-map-loading-screen" role="status" aria-label="Carregando mapa"><div class="uau-map-loading-box"><div class="uau-map-loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="uau-map-loading-label">CARREGANDO SUA JORNADA</span></div></div>

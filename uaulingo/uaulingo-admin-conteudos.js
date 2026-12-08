@@ -15,19 +15,12 @@
   const lessonTime = item => localInput(item?.scheduled_at).slice(11,16);
   const googleIcon = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#4285f4" d="M10 2a8 8 0 0 1 5.5 2.1l-2.2 2.2A4.8 4.8 0 0 0 10 5.1z"/><path fill="#34a853" d="M3.1 10A6.9 6.9 0 0 0 10 16.9v-3.1A3.8 3.8 0 0 1 6.2 10z"/><path fill="#fbbc05" d="M3.1 10A6.9 6.9 0 0 1 5 5.2l2.2 2.2A3.8 3.8 0 0 0 6.2 10z"/><path fill="#ea4335" d="M5 5.2A6.9 6.9 0 0 1 10 3.1v3.1a3.8 3.8 0 0 0-2.8 1.2z"/><path fill="#4285f4" d="M10 9h7.4c.3 5-2.7 8-7.4 8v-3.2c2.2 0 3.5-1 4-2H10z"/></svg>';
   const outlookIcon = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#0879c9" d="M7 2h11v15H7z"/><path fill="#35a5e5" d="M8 5h9l-4.5 4z"/><path fill="#0563a8" d="M8 6l4.5 4L17 6v8H8z"/><path fill="#0b5ca7" d="M2 4h9v12H2z"/><text x="3.3" y="13.1" fill="white" font-size="8" font-weight="bold">O</text></svg>';
-  let implementations = [], achievements = [], role = '', editingId = '', editingStatus = 'draft', saving = false;
+  let implementations = [], achievements = [], canManage=false, editingId = '', editingStatus = 'draft', saving = false;
   function status(message,error=false) { $('#pageStatus').textContent=message; $('#pageStatus').style.color=error?'#ae414d':'#577363'; }
   function friendly(error) { if (error?.code==='42501') return 'Seu acesso não permite alterar conteúdos.'; if(['PGRST204','42703','PGRST205'].includes(error?.code))return 'A atualização de conteúdos ainda não foi ativada. Conclua a configuração antes de salvar.'; return error?.message || 'Não foi possível salvar. Tente novamente.'; }
   function addPreClass(container,item={}) {
     const row = document.createElement('div'); row.className='material-row';
-    row.innerHTML=`<label class="field"><span>Nome do conteúdo</span><input class="pre-title" maxlength="120" placeholder="Ex.: Leitura inicial" value="${esc(item.title)}"></label><label class="field"><span>Link</span><input class="pre-url" type="url" placeholder="https://..." value="${esc(item.url)}"></label><button class="remove" type="button" aria-label="Remover conteúdo pré-aula" title="Remover conteúdo pré-aula">×</button>`;
-    container.appendChild(row);
-  }
-  function addLessonResource(container,item={}) {
-    const row=document.createElement('div'); row.className='material-row lesson-resource';
-    row.innerHTML=`<label class="field"><span>Nome do link</span><input class="resource-title" maxlength="120" placeholder="Ex.: Plataforma de estudos" value="${esc(item.title)}"></label><label class="field"><span>Endereço</span><input class="resource-url" type="url" placeholder="https://..." value="${esc(item.url)}"></label><button class="remove" type="button" aria-label="Remover link">×</button>`;
-    row.querySelectorAll('input').forEach(input=>input.disabled=role!=='admin');
-    row.querySelector('button').hidden=role!=='admin';
+    row.innerHTML=`<label class="field"><span>Nome do material</span><input class="pre-title" maxlength="120" placeholder="Ex.: Planilha da aula" value="${esc(item.title)}"></label><label class="field"><span>Link</span><input class="pre-url" type="url" placeholder="https://..." value="${esc(item.url)}"></label><button class="remove" type="button" aria-label="Remover material" title="Remover material">×</button>`;
     container.appendChild(row);
   }
   function videoEmbedUrl(value) {
@@ -44,26 +37,25 @@
     const options=Array.isArray(item.options)?item.options:[];
     card.innerHTML=`<div class="question-head"><strong>Pergunta</strong><button class="btn soft remove-question" type="button">Remover</button></div><label class="field"><span>Enunciado</span><input class="question-prompt" maxlength="500" value="${esc(item.prompt)}" placeholder="Digite a pergunta"></label><div class="question-options">${['A','B','C','D'].map((letter,index)=>`<label class="field"><span>Alternativa ${letter}</span><input class="question-option" maxlength="300" value="${esc(options[index])}"></label>`).join('')}</div><label class="field"><span>Resposta correta</span><select class="question-correct">${['A','B','C','D'].map((letter,index)=>`<option value="${index}">${letter}</option>`).join('')}</select></label>`;
     card.querySelector('.question-correct').value=String(Number(item.correct_index)||0);
-    card.querySelectorAll('input,select').forEach(input=>input.disabled=role!=='admin');
-    card.querySelector('.remove-question').hidden=role!=='admin';
+    card.querySelectorAll('input,select').forEach(input=>input.disabled=!canManage);
+    card.querySelector('.remove-question').hidden=!canManage;
     $('#questionList').appendChild(card);updateQuestionControls();
   }
-  function updateQuestionControls(){[...$('#questionList').children].forEach((card,index)=>card.querySelector('.question-head strong').textContent=`Pergunta ${index+1}`);$('#addQuestion').hidden=$('#questionList').children.length>=20||role!=='admin'}
+  function updateQuestionControls(){[...$('#questionList').children].forEach((card,index)=>card.querySelector('.question-head strong').textContent=`Pergunta ${index+1}`);$('#addQuestion').hidden=$('#questionList').children.length>=20||!canManage}
   function updateLessonControls() {
     const cards=[...$('#lessons').children];
-    cards.forEach((card,index) => { card.querySelector('.lesson-card-header strong').textContent=`Aula ${index+1}`; card.querySelector('.remove-lesson').hidden=cards.length===1 || role!=='admin'; });
-    $('#addLessonInImplementation').hidden=cards.length>=3 || role!=='admin';
+    cards.forEach((card,index) => { card.querySelector('.lesson-card-header strong').textContent=`Aula ${index+1}`; card.querySelector('.remove-lesson').hidden=cards.length===1 || !canManage; });
+    $('#addLessonInImplementation').hidden=cards.length>=3 || !canManage;
   }
   function addLesson(data={}) {
     if ($('#lessons').children.length>=3) return;
     const card=document.createElement('section'); card.className='lesson-card'; card.dataset.completedAt=data.completed_at || '';card.dataset.releasedAt=data.content_released_at||'';
-    card.innerHTML=`<div class="lesson-card-header"><strong>Aula</strong><button class="btn soft remove-lesson" type="button">Remover aula</button></div><label class="field"><span>Nome da aula</span><input class="lesson-title" maxlength="160" placeholder="Ex.: Primeiros passos no Excel" value="${esc(data.title)}" required></label><div class="field-grid"><label class="field"><span>Data</span><input class="lesson-day" type="date" value="${esc(lessonDate(data))}"></label><label class="field"><span>Horário</span><input class="lesson-time" type="time" value="${esc(lessonTime(data))}"></label></div><div class="field-grid"><label class="field"><span>Quem apresenta</span><input class="lesson-instructors" maxlength="120" placeholder="Karen, Jéssica..." value="${esc(data.instructors)}"></label><label class="field"><span>Duração (min)</span><input class="lesson-duration" type="number" min="15" max="600" value="${Number(data.duration_minutes)||60}" required></label></div><label class="field"><span>O que você vai aprender</span><textarea class="lesson-outcomes" maxlength="10000" placeholder="Descreva o que esta aula ensina.">${esc(data.learning_outcomes)}</textarea></label><div class="section-title">CONTEÚDO PRÉ-AULA</div><p class="section-note">Opcional. Se ficar vazio, não aparecerá para o aluno.</p><div class="pre-class-list"></div><button class="btn soft add-pre-class" type="button">+ Adicionar conteúdo pré-aula</button><div class="section-title">APÓS A AULA AO VIVO</div><label class="completed-check"><input class="lesson-completed" type="checkbox" ${data.completed_at?'checked':''}> Aula realizada</label><div class="lesson-page-field" ${data.completed_at?'':'hidden'}><label class="field"><span>Gravação da aula na Hotmart</span><input class="lesson-recording" type="url" inputmode="url" placeholder="https://..." value="${esc(data.recording_url)}"></label><label class="field"><span>Material completo da aula</span><input class="lesson-materials" type="url" inputmode="url" placeholder="https://..." value="${esc(data.materials_url||data.lesson_page_url)}"></label></div>`;
-    card.querySelector('.lesson-page-field').insertAdjacentHTML('beforeend',`<div class="section-title">PÁGINA DA AULA</div><p class="section-note">Prepare o vídeo, o resumo e os links. A página só aparece para o aluno quando você marcar “Liberar conteúdo” e salvar.</p><label class="field"><span>Código de incorporação VTurb</span><textarea class="lesson-embed" maxlength="5000" placeholder="Cole o código de incorporação do vídeo">${esc(data.video_embed_code||data.video_embed_url||'')}</textarea></label><label class="field"><span>Resumo da aula</span><textarea class="lesson-summary" maxlength="12000" placeholder="O que aconteceu no encontro e por onde começar">${esc(data.lesson_summary||'')}</textarea></label><div class="section-title">LINKS IMPORTANTES</div><div class="lesson-resource-list"></div><button class="btn soft add-lesson-resource" type="button">+ Adicionar link</button><label class="completed-check"><input class="lesson-released" type="checkbox" ${data.content_released_at?'checked':''}> Liberar conteúdo para os alunos ao salvar</label>`);
+    card.innerHTML=`<div class="lesson-card-header"><strong>Aula</strong><button class="btn soft remove-lesson" type="button">Remover aula</button></div><label class="field"><span>Nome da aula</span><input class="lesson-title" maxlength="160" placeholder="Ex.: Primeiros passos no Excel" value="${esc(data.title)}" required></label><div class="field-grid"><label class="field"><span>Data</span><input class="lesson-day" type="date" value="${esc(lessonDate(data))}"></label><label class="field"><span>Horário</span><input class="lesson-time" type="time" value="${esc(lessonTime(data))}"></label></div><div class="field-grid"><label class="field"><span>Quem apresenta</span><input class="lesson-instructors" maxlength="120" placeholder="Karen, Jéssica..." value="${esc(data.instructors)}"></label><label class="field"><span>Duração (min)</span><input class="lesson-duration" type="number" min="15" max="600" value="${Number(data.duration_minutes)||60}" required></label></div><label class="field"><span>O que você vai aprender</span><textarea class="lesson-outcomes" maxlength="10000" placeholder="Descreva o que esta aula ensina.">${esc(data.learning_outcomes)}</textarea></label><div class="section-title">MATERIAIS DA AULA</div><p class="section-note">Adicione os links que os alunos poderão acessar antes da aula e junto da gravação.</p><div class="pre-class-list"></div><button class="btn soft add-pre-class" type="button">+ Adicionar material</button><div class="section-title">APÓS A AULA AO VIVO</div><label class="completed-check"><input class="lesson-completed" type="checkbox" ${data.completed_at?'checked':''}> Aula realizada</label><div class="lesson-page-field" ${data.completed_at?'':'hidden'}><label class="field"><span>Gravação da aula na Hotmart</span><input class="lesson-recording" type="url" inputmode="url" placeholder="https://..." value="${esc(data.recording_url)}"></label></div>`;
+    card.querySelector('.lesson-page-field').insertAdjacentHTML('beforeend',`<div class="section-title">PÁGINA DA AULA</div><p class="section-note">Prepare o vídeo e o resumo. A página só aparece para o aluno quando você marcar “Liberar conteúdo” e salvar.</p><label class="field"><span>Código de incorporação VTurb</span><textarea class="lesson-embed" maxlength="5000" placeholder="Cole o código de incorporação do vídeo">${esc(data.video_embed_code||data.video_embed_url||'')}</textarea></label><label class="field"><span>Resumo da aula</span><textarea class="lesson-summary" maxlength="12000" placeholder="O que aconteceu no encontro e por onde começar">${esc(data.lesson_summary||'')}</textarea></label><label class="completed-check"><input class="lesson-released" type="checkbox" ${data.content_released_at?'checked':''}> Liberar conteúdo para os alunos ao salvar</label>`);
     $('#lessons').appendChild(card);
-    (Array.isArray(data.pre_class_content)?data.pre_class_content:[]).forEach(item=>addPreClass(card.querySelector('.pre-class-list'),item));
-    (Array.isArray(data.resources)?data.resources:[]).forEach(item=>addLessonResource(card.querySelector('.lesson-resource-list'),item));
-    card.querySelectorAll('input,textarea').forEach(input=>input.disabled=role!=='admin');
-    card.querySelector('.add-pre-class').hidden=role!=='admin';card.querySelector('.add-lesson-resource').hidden=role!=='admin'; updateLessonControls();
+    window.UauLessonMaterials.list(data).forEach(item=>addPreClass(card.querySelector('.pre-class-list'),item));
+    card.querySelectorAll('input,textarea').forEach(input=>input.disabled=!canManage);
+    card.querySelector('.add-pre-class').hidden=!canManage; updateLessonControls();
   }
   function render() {
     const query=$('#search').value.trim().toLocaleLowerCase('pt-BR');
@@ -73,7 +65,7 @@
     $('#draftCount').textContent=implementations.filter(row=>row.status==='draft').length;
     $('#lessonList').innerHTML=shown.length ? shown.map(row=>{
       const award=achievements.find(item=>item.id===row.achievement_id),lessons=Array.isArray(row.lessons)?row.lessons:[];
-      return `<article class="lesson ${row.theme==='ai'?'theme-ai':'theme-excel'}"><div class="implementation-top"><span class="lesson-num">${String(Number(row.implementation_number)).padStart(2,'0')}</span><div class="implementation-main"><strong>${esc(row.title)}</strong><span class="theme-tag ${row.theme==='ai'?'ai':''}">${row.theme==='ai'?'✦ IA · GPTina':'▦ Excel · Excelo'}</span><small>${lessons.length} aula${lessons.length===1?'':'s'} · ${award?`Conquista: ${esc(award.title)}`:'Conquista não vinculada'}</small></div><div class="implementation-side"><span class="tag ${row.status==='published'?'published':'draft'}">${row.status==='published'?'Publicada':'Rascunho'}</span><button class="btn soft" type="button" data-edit="${esc(row.id)}">${role==='admin'?'Editar':'Visualizar'}</button></div></div><div class="implementation-lessons">${lessons.map((item,index)=>`<div class="mini-lesson ${item.completed_at?'done':''}"><strong>Aula ${index+1}</strong><span>${esc(item.title||'Sem título')}</span><time>${esc(dateLabel(item.scheduled_at,item.scheduled_date))}</time>${item.completed_at?'<span class="lesson-state">✓ Aula realizada</span>':''}${item.completed_at&&isHttps(item.recording_url)?`<a class="lesson-page-link" href="${esc(item.recording_url)}" target="_blank" rel="noopener noreferrer">Gravação Hotmart ↗</a>`:''}${item.completed_at&&isHttps(item.materials_url||item.lesson_page_url)?`<a class="lesson-page-link" href="${esc(item.materials_url||item.lesson_page_url)}" target="_blank" rel="noopener noreferrer">Material completo ↗</a>`:''}</div>`).join('')}</div><div class="calendar-links">${row.google_calendar_url&&isHttps(row.google_calendar_url)?`<a class="calendar-button" href="${esc(row.google_calendar_url)}" target="_blank" rel="noopener noreferrer">${googleIcon} Google Agenda</a>`:''}${row.outlook_calendar_url&&isHttps(row.outlook_calendar_url)?`<a class="calendar-button" href="${esc(row.outlook_calendar_url)}" target="_blank" rel="noopener noreferrer">${outlookIcon} Outlook</a>`:''}${row.join_url&&isHttps(row.join_url)?`<a class="join-link" href="${esc(row.join_url)}" target="_blank" rel="noopener noreferrer">Participar das aulas ao vivo ↗</a>`:''}</div></article>`;
+      return `<article class="lesson ${row.theme==='ai'?'theme-ai':'theme-excel'}"><div class="implementation-top"><span class="lesson-num">${String(Number(row.implementation_number)).padStart(2,'0')}</span><div class="implementation-main"><strong>${esc(row.title)}</strong><span class="theme-tag ${row.theme==='ai'?'ai':''}">${row.theme==='ai'?'✦ IA · GPTina':'▦ Excel · Excelo'}</span><small>${lessons.length} aula${lessons.length===1?'':'s'} · ${award?`Conquista: ${esc(award.title)}`:'Conquista não vinculada'}</small></div><div class="implementation-side"><span class="tag ${row.status==='published'?'published':'draft'}">${row.status==='published'?'Publicada':'Rascunho'}</span><button class="btn soft" type="button" data-edit="${esc(row.id)}">${canManage?'Editar':'Visualizar'}</button></div></div><div class="implementation-lessons">${lessons.map((item,index)=>`<div class="mini-lesson ${item.completed_at?'done':''}"><strong>Aula ${index+1}</strong><span>${esc(item.title||'Sem título')}</span><time>${esc(dateLabel(item.scheduled_at,item.scheduled_date))}</time>${item.completed_at?'<span class="lesson-state">✓ Aula realizada</span>':''}${item.completed_at&&isHttps(item.recording_url)?`<a class="lesson-page-link" href="${esc(item.recording_url)}" target="_blank" rel="noopener noreferrer">Gravação Hotmart ↗</a>`:''}${item.completed_at&&isHttps(item.materials_url||item.lesson_page_url)?`<a class="lesson-page-link" href="${esc(item.materials_url||item.lesson_page_url)}" target="_blank" rel="noopener noreferrer">Material completo ↗</a>`:''}</div>`).join('')}</div><div class="calendar-links">${row.google_calendar_url&&isHttps(row.google_calendar_url)?`<a class="calendar-button" href="${esc(row.google_calendar_url)}" target="_blank" rel="noopener noreferrer">${googleIcon} Google Agenda</a>`:''}${row.outlook_calendar_url&&isHttps(row.outlook_calendar_url)?`<a class="calendar-button" href="${esc(row.outlook_calendar_url)}" target="_blank" rel="noopener noreferrer">${outlookIcon} Outlook</a>`:''}${row.join_url&&isHttps(row.join_url)?`<a class="join-link" href="${esc(row.join_url)}" target="_blank" rel="noopener noreferrer">Participar das aulas ao vivo ↗</a>`:''}</div></article>`;
     }).join('') : `<div class="empty"><strong>${query?'Nenhuma implementação encontrada.':'A jornada começa com a primeira implementação.'}</strong>${query?'Tente outra busca.':'Cadastre a implementação e suas aulas para montar o cronograma.'}</div>`;
     $('#lessonList').querySelectorAll('article.lesson').forEach((article,index)=>{
       const row=shown[index];
@@ -116,8 +108,8 @@
       $('#saveLesson').textContent=published?'Salvar alterações':'Salvar rascunho';
       $('#saveLesson').classList.toggle('green',published);
       $('#saveLesson').classList.toggle('soft',!published);
-      $('#publishLesson').hidden=role!=='admin'||published;
-      $('#unpublishLesson').hidden=role!=='admin'||!published;
+      $('#publishLesson').hidden=!canManage||published;
+      $('#unpublishLesson').hidden=!canManage||!published;
     }
     (Array.isArray(row?.lessons)&&row.lessons.length?row.lessons:[{}]).forEach(addLesson);
     $('#questionList').replaceChildren();
@@ -138,9 +130,9 @@
     $('#challengeOpens').value=localInput(row?.challenge?.opens_at);
     $('#challengeDue').value=localInput(row?.challenge?.due_at);
     $('#challengeSection').open=!!row?.challenge;
-    $('#lessonForm').querySelectorAll('input,textarea,select').forEach(input=>input.disabled=role!=='admin');
-    $('#addQuestion').hidden=role!=='admin'||$('#questionList').children.length>=20;
-    $('#saveLesson').hidden=role!=='admin'; $('#editor').hidden=false; $('#implementationTitle').focus();
+    $('#lessonForm').querySelectorAll('input,textarea,select').forEach(input=>input.disabled=!canManage);
+    $('#addQuestion').hidden=!canManage||$('#questionList').children.length>=20;
+    $('#saveLesson').hidden=!canManage; $('#editor').hidden=false; $('#implementationTitle').focus();
   }
   function closeEditor() { if(saving)return; $('#editor').hidden=true; editingId=''; }
   function collectLessons(visibility) {
@@ -149,9 +141,9 @@
     return cards.map((card,index)=>{
       const title=card.querySelector('.lesson-title').value.trim(),date=card.querySelector('.lesson-day').value,time=card.querySelector('.lesson-time').value,instructors=card.querySelector('.lesson-instructors').value.trim();
       const duration=Number(card.querySelector('.lesson-duration').value),pre=[];
-      const completed=card.querySelector('.lesson-completed').checked,recording=card.querySelector('.lesson-recording').value.trim(),materials=card.querySelector('.lesson-materials').value.trim();
+      const completed=card.querySelector('.lesson-completed').checked,recording=card.querySelector('.lesson-recording').value.trim();
       const embedInput=card.querySelector('.lesson-embed').value.trim(),summary=card.querySelector('.lesson-summary').value.trim(),released=card.querySelector('.lesson-released').checked;
-      const videoUrl=videoEmbedUrl(embedInput),resources=[];
+      const videoUrl=videoEmbedUrl(embedInput);
       if(title.length<2)throw Error(`Informe o nome da aula ${index+1}.`);
       if(date&&Number.isNaN(new Date(`${date}T12:00:00`).getTime()))throw Error(`Informe uma data válida para a aula ${index+1}.`);
       if(time&&!date)throw Error(`Informe a data da aula ${index+1} para definir o horário.`);
@@ -159,20 +151,14 @@
       if(!Number.isInteger(duration)||duration<15||duration>600)throw Error(`A duração da aula ${index+1} deve ficar entre 15 e 600 minutos.`);
       if(released&&!completed)throw Error(`Marque a aula ${index+1} como realizada antes de liberar o conteúdo.`);
       if(released&&(!videoUrl||summary.length<20))throw Error(`Para liberar a aula ${index+1}, informe o vídeo VTurb e um resumo com pelo menos 20 caracteres.`);
-      if(recording&&!isHttps(recording)||materials&&!isHttps(materials))throw Error(`Os links da aula ${index+1} devem começar com https://.`);
+      if(recording&&!isHttps(recording))throw Error(`Os links da aula ${index+1} devem começar com https://.`);
       for(const row of card.querySelectorAll('.pre-class-list .material-row')){
         const name=row.querySelector('.pre-title').value.trim(),url=row.querySelector('.pre-url').value.trim();
         if(!name&&!url)continue;
-        if(!name||!isHttps(url))throw Error(`Preencha o nome e um link https:// em cada conteúdo pré-aula da aula ${index+1}.`);
+        if(!name||!isHttps(url))throw Error(`Preencha o nome e um link https:// em cada material da aula ${index+1}.`);
         pre.push({title:name,url});
       }
-      for(const row of card.querySelectorAll('.lesson-resource')){
-        const name=row.querySelector('.resource-title').value.trim(),url=row.querySelector('.resource-url').value.trim();
-        if(!name&&!url)continue;
-        if(!name||!isHttps(url))throw Error(`Preencha o nome e um link https:// em cada link importante da aula ${index+1}.`);
-        resources.push({title:name,url});
-      }
-      return {title,scheduled_date:date||null,scheduled_at:date&&time?new Date(`${date}T${time}:00`).toISOString():null,instructors,duration_minutes:duration,learning_outcomes:card.querySelector('.lesson-outcomes').value.trim(),pre_class_content:pre,completed_at:completed?(card.dataset.completedAt||new Date().toISOString()):null,recording_url:recording,materials_url:materials,video_embed_url:videoUrl,lesson_summary:summary,resources,content_released_at:released?(dataReleasedAt(card)||new Date().toISOString()):null};
+      return {title,scheduled_date:date||null,scheduled_at:date&&time?new Date(`${date}T${time}:00`).toISOString():null,instructors,duration_minutes:duration,learning_outcomes:card.querySelector('.lesson-outcomes').value.trim(),pre_class_content:pre,completed_at:completed?(card.dataset.completedAt||new Date().toISOString()):null,recording_url:recording,materials_url:'',video_embed_url:videoUrl,lesson_summary:summary,resources:[],content_released_at:released?(dataReleasedAt(card)||new Date().toISOString()):null};
     });
   }
   function dataReleasedAt(card){return card.dataset.releasedAt||null}
@@ -219,8 +205,6 @@
     if(remove){if($('#lessons').children.length>1){remove.closest('.lesson-card').remove();updateLessonControls()}return}
     const add=event.target.closest('.add-pre-class');
     if(add){addPreClass(add.closest('.lesson-card').querySelector('.pre-class-list'));return}
-    const addResource=event.target.closest('.add-lesson-resource');
-    if(addResource){addLessonResource(addResource.closest('.lesson-card').querySelector('.lesson-resource-list'));return}
     const removePre=event.target.closest('.material-row .remove');
     if(removePre)removePre.closest('.material-row').remove();
   });
@@ -244,7 +228,7 @@
   $('#search').addEventListener('input',render);
   $('#savedDialogClose').addEventListener('click',()=>$('#savedDialog').close());
   $('#lessonForm').addEventListener('submit',async event=>{
-    event.preventDefault(); if(role!=='admin'||saving)return;
+    event.preventDefault(); if(!canManage||saving)return;
     const action=event.submitter?.id;
     const visibility=action==='publishLesson'?'published':action==='unpublishLesson'?'draft':($('#implementationStatus').value||editingStatus);
     if(action==='unpublishLesson'&&!window.confirm('Voltar esta implementação para rascunho? Ela ficará disponível apenas à equipe.'))return;
@@ -274,8 +258,8 @@
     const current=await api.session(); if(!current?.user?.id){location.replace('uaulingo-admin-alunos.html');return}
     const staff=await api.table('uaulingo_staff',`?select=role&user_id=eq.${current.user.id}`);
     if(!staff.length){location.replace('uaulingo-admin-alunos.html');return}
-    role=staff[0].role; $('#page').hidden=false;
-    if(role!=='admin'){$('#addLesson').disabled=true;$('#addLesson').title='Somente administradoras podem alterar conteúdos.'}
+    canManage=['admin','support'].includes(staff[0].role); $('#page').hidden=false;
+    if(!canManage){$('#addLesson').disabled=true;$('#addLesson').title='Somente administradoras podem alterar conteúdos.'}
     await load();await window.UauLoading.complete();
   })().catch(async error=>{if(error?.status===401){location.replace('uaulingo-admin-alunos.html');return}$('#page').hidden=false;status(friendly(error),true);await window.UauLoading.complete()});
 })();

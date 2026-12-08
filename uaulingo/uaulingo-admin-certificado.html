@@ -38,7 +38,7 @@
       const session=await window.UauSupabase.session();
       if(!session?.user?.id)throw Error('Sessão ausente');
       const rows=await window.UauSupabase.table('uaulingo_staff',`?select=role&user_id=eq.${session.user.id}`);
-      if(rows[0]?.role!=='admin')throw Error('Sem permissão para editar certificados');
+      if(!['admin','support'].includes(rows[0]?.role))throw Error('Sem permissão para editar certificados');
       document.documentElement.style.visibility='visible';
       const script=document.createElement('script');script.src='uaulingo-admin-certificado.js';document.body.appendChild(script);
     })().catch(()=>location.replace('uaulingo-admin-alunos.html'));

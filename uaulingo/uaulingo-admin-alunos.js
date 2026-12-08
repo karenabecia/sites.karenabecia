@@ -2,6 +2,7 @@
   const $ = selector => document.querySelector(selector);
   const api = window.UauSupabase;
   let users = [], staffRole = '';
+  const canManage=()=>['admin','support'].includes(staffRole);
   let importRows = [], pointsImportRows = [], pointBatchId = '', toastTimer;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const today = () => new Intl.DateTimeFormat('pt-BR').format(new Date());
@@ -36,8 +37,8 @@
   }
   async function enterAdmin() {
     if (!await requireStaff()) throw new Error('Este e-mail não tem acesso à área da equipe.');
-    $('#importPoints').hidden=staffRole!=='admin';
-    $('#syncHotmart').hidden=staffRole!=='admin';
+    $('#importPoints').hidden=!canManage();
+    $('#syncHotmart').hidden=!canManage();
     await loadUsers();
     await window.UauLoading.complete();
     $('#adminGate').hidden = true;
@@ -53,7 +54,7 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
   }
   async function syncHotmart(button) {
-    if(staffRole!=='admin')return;
+    if(!canManage())return;
     button.disabled=true;
     const original=button.textContent;
     let pageToken='',pages=0,active=0,skipped=0,errors=0;
@@ -114,7 +115,7 @@
       <p class="form-error" id="formError"></p><div class="modal-actions"><button class="btn soft" data-close>Cancelar</button><button class="btn purple" id="confirmImport" disabled>Importar alunos</button></div>`);
   }
   function showPointsImport() {
-    if(staffRole!=='admin')return;
+    if(!canManage())return;
     pointsImportRows=[];pointBatchId=crypto.randomUUID();
     modal('Importar pontos por CSV','O arquivo deve conter email, pontos e motivo. Confira todos os lançamentos antes de confirmar.',`
       <a class="inline-link" href="modelo-importacao-pontos.csv" download="modelo-importacao-pontos.csv">↓ Baixar arquivo de exemplo</a>
@@ -125,10 +126,12 @@
   async function showDetails(id) {
     const u = users.find(item => item.id === id); if (!u) return;
     const studentId = encodeURIComponent(u.id);
-    const [doubts, steps] = await Promise.all([
+    const [doubts, steps, manualOptions] = await Promise.all([
       api.table('uaulingo_support_tickets','?select=id,subject,status,created_at&student_id=eq.'+studentId+'&order=updated_at.desc,id').catch(()=>null),
-      api.rpc('staff_student_completed_steps',{p_student_id:u.id}).catch(()=>null)
+      api.rpc('staff_student_completed_steps',{p_student_id:u.id}).catch(()=>null),
+      canManage()&&u.status==='active'?api.rpc('manual_stage_options',{p_student_id:u.id}).catch(()=>null):[]
     ]);
+    u.manualOptions=manualOptions;
     let completed = null;
     try {
       const [released,definitions,ledger,implementations,termAcceptances,studyDiagnoses,accessHistory,studyProgress]=await Promise.all([
@@ -195,7 +198,7 @@
     const reversed = new Set((u.ledger||[]).map(row=>row.reverses_xp_id).filter(Boolean));
     const pointsHistory = list(u.ledger||[], row=>{
       const points=Number(row.xp), isReversed=reversed.has(row.id);
-      const canReverse=staffRole==='admin'&&row.source==='bonus'&&row.awarded_by&&points>0&&!isReversed;
+      const canReverse=canManage()&&row.source==='bonus'&&row.awarded_by&&points>0&&!isReversed;
       return `<li><span class="activity-dot purple-dot"></span><span><strong> ${points>0?'+':''}${esc(points)} XP · ${esc(row.reason||row.source)}</strong><small>${esc(displayDate(row.created_at))}${isReversed?' · Estornado':''}</small></span>${canReverse?`<button class="btn small soft" type="button" data-xp-adjust="${esc(row.id)}" data-user="${esc(u.id)}">Estornar</button>`:''}</li>`;
     },'Nenhum ponto lançado.');
     modal(u.name, 'Cadastro e acesso do aluno', `
@@ -206,15 +209,66 @@
       <section class="detail-section"><h3>Trilha de estudos</h3>${list(u.studyDiagnoses||[],item=>`<li><span class="activity-dot green-dot"></span><span><strong>${esc(({produtividade:'Produtividade nota 11',dashboards:'Dashboards Pro',automacao:'Mestre das Automações',profissional_uau:'Profissional UAU'})[item.result_key]||item.result_key)}</strong><small>Concluída em ${esc(new Date(item.completed_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))} · ${(u.studyProgress||[]).filter(progress=>progress.result_key===item.result_key).length} treinamentos marcados pelo aluno</small></span></li>`,'O aluno ainda não concluiu o diagnóstico da trilha.')}</section>
       <section class="detail-section"><h3>Conquistas e certificados</h3>${activity.achievements.length ? `<div class="achievement-list">${activity.achievements.map(a => `<article class="achievement-item ${a.released ? 'released' : 'waiting'}"><span class="achievement-icon">${a.released ? '★' : '◇'}</span><div><strong>${esc(a.title)}</strong><small>${a.released ? 'Liberada em '+esc(a.date) : 'Aguardando liberação'}</small></div>${a.certificateReady ? `<button class="btn small purple" data-certificate="${esc(a.id)}" data-user="${esc(u.id)}" aria-label="Emitir certificado PDF de ${esc(a.title)}">↓ Certificado PDF</button>` : `<span class="waiting-tag">${a.certificateEnabled?'Certificado pendente':'Sem certificado'}</span>`}</article>`).join('')}</div>` : '<p class="empty-detail">Nenhuma conquista liberada.</p>'}</section>
       <section class="detail-section"><h3>Histórico de pontos</h3>${pointsHistory}</section>
-      ${staffRole==='admin'?`<section class="detail-section manual-awards"><h3>Lançamentos da equipe</h3><button class="btn small soft" type="button" data-xp-adjust="" data-user="${esc(u.id)}">Retirar pontos</button>
+      ${canManage()?`<section class="detail-section manual-awards"><h3>Lançamentos da equipe</h3><button class="btn small soft" type="button" data-xp-adjust="" data-user="${esc(u.id)}">Retirar pontos</button>
         <form id="bonusXpForm" data-user="${esc(u.id)}" class="award-form"><label class="field"><span>Pontos extras</span><input name="points" type="number" min="1" max="2000" required></label><label class="field"><span>Motivo</span><input name="reason" maxlength="300" minlength="3" required placeholder="Ex.: participação na aula"></label><button class="btn green">Atribuir pontos</button></form>
         <form id="grantAchievementForm" data-user="${esc(u.id)}" class="award-form"><label class="field"><span>Conquista manual</span><select name="achievement" required><option value="">Selecione</option>${u.achievementDefinitions.filter(a=>!u.achievements.some(g=>g.id===a.id)).map(a=>`<option value="${esc(a.id)}">${esc(a.title)}</option>`).join('')}</select></label><button class="btn purple">Liberar conquista</button></form>
-        <form id="manualChallengeForm" data-user="${esc(u.id)}" class="award-form"><label class="field"><span>Desafio concluído manualmente</span><select name="implementation" required><option value="">Selecione</option>${u.implementations.filter(i=>i.challenge&&!u.ledger.some(l=>l.implementation_id===i.id&&l.source==='challenge')).map(i=>`<option value="${esc(i.id)}">${esc(i.title)} · ${esc(i.challenge.xp_reward||0)} XP</option>`).join('')}</select></label><button class="btn purple">Concluir desafio</button></form><p class="form-error" id="awardError"></p></section>`:''}
+        ${manualStageForm(u)}<p class="form-error" id="awardError" role="alert"></p></section>` : ''}
       <form id="emailEditForm" data-user="${esc(u.id)}"><label class="field"><span>E-mail de compra</span><input id="editEmail" type="email" maxlength="254" required value="${esc(u.email)}"></label><p class="form-error" id="formError"></p><button class="btn green" type="submit">Salvar e-mail</button></form>
-      ${staffRole==='admin'?`<div class="detail-actions"><button class="btn green" data-account="code" data-user="${esc(u.id)}">Gerar código de acesso</button><button class="btn soft" data-account="reset" data-user="${esc(u.id)}">Redefinir senha</button><button class="btn purple" data-account="resend" data-user="${esc(u.id)}">Reenviar acesso</button></div>`:''}
+      ${canManage()?`<div class="detail-actions"><button class="btn green" data-account="code" data-user="${esc(u.id)}">Gerar código de acesso</button><button class="btn soft" data-account="reset" data-user="${esc(u.id)}">Redefinir senha</button><button class="btn purple" data-account="resend" data-user="${esc(u.id)}">Reenviar acesso</button></div>`:''}
       <div class="modal-actions"><button class="btn soft" data-close>Fechar</button></div>`);
     $('#scrim .modal').classList.add('detail-modal');
   }
+
+  function manualStageForm(student){
+    if(student.status!=='active')return '';
+    const rows=student.manualOptions;
+    if(!Array.isArray(rows))return '<p class="empty-detail">Não foi possível carregar as etapas para conclusão manual.</p>';
+    if(!rows.length)return '<p class="empty-detail">Nenhuma etapa pendente em fases publicadas.</p>';
+    const phases=new Map(rows.map(row=>[row.implementation_id, row]));
+    const phasesHtml=[...phases.values()].map(row=>'<option value="'+esc(row.implementation_id)+'">Nível '+esc(row.level_number)+' · '+esc(row.level_title)+'</option>').join('');
+    return '<form id="manualStageForm" data-user="'+esc(student.id)+'" class="award-form">'+
+      '<h4>Concluir etapa do mapa</h4>'+
+      '<label class="field"><span>Fase</span><select name="implementation" required><option value="">Selecione</option>'+phasesHtml+'</select></label>'+
+      '<label class="field"><span>Etapa</span><select name="stage" required disabled><option value="">Selecione</option></select></label>'+
+      '<label class="field"><span>Pontuação</span><select name="percent" required><option value="100">100% do XP</option><option value="50">50% do XP</option></select></label>'+
+      '<button class="btn purple" type="submit" disabled>Marcar como concluída</button>'+
+      '<p class="manual-stage-feedback" role="status"></p></form>';
+  }
+  function updateManualStage(form,phaseChanged=false){
+    const student=users.find(item=>item.id===form.dataset.user);
+    const rows=(student?.manualOptions||[]).filter(row=>row.implementation_id===form.elements.implementation.value);
+    const stages=form.elements.stage;
+    if(phaseChanged)stages.innerHTML='<option value="">Selecione</option>'+rows.map(row=>'<option value="'+esc(row.stage)+'">'+esc(row.label)+'</option>').join('');
+    const selected=rows.find(row=>row.stage===stages.value);
+    const percent=Number(form.elements.percent.value);
+    stages.disabled=!rows.length;
+    form.querySelector('button').disabled=!selected;
+    const feedback=form.querySelector('.manual-stage-feedback');
+    feedback.textContent=selected
+      ? '+'+Math.max(0,Math.round(selected.base_xp*percent/100)-selected.credited_xp)+' XP a creditar'+
+        (selected.credited_xp?' · '+selected.credited_xp+' XP já recebidos nesta etapa':'')
+      : '';
+  }
+  async function submitManualStage(form){
+    const button=form.querySelector('button'),feedback=form.querySelector('.manual-stage-feedback');
+    const studentId=form.dataset.user;
+    button.disabled=true;
+    let result;
+    try{
+      result=await api.rpc('complete_stage_manually',{
+        p_student_id:studentId,p_implementation_id:form.elements.implementation.value,
+        p_stage:form.elements.stage.value,p_percent:Number(form.elements.percent.value)
+      });
+    }catch(error){
+      feedback.textContent=friendlyError(error);
+      button.disabled=false;
+      return;
+    }
+    toast('Etapa concluída · +'+result.xp_earned+' XP.');
+    try{await loadUsers();if(form.isConnected)await showDetails(studentId)}
+    catch{if(form.isConnected)feedback.textContent='Etapa registrada. Reabra os detalhes para atualizar.'}
+  }
+
   function showAllAccesses(id) {
     const student=users.find(item=>item.id===id);
     if(!student||!staffRole)return;
@@ -264,7 +318,7 @@
   }
   function showXpAdjustment(studentId, entryId) {
     const student=users.find(item=>item.id===studentId);
-    if(!student||staffRole!=='admin')return;
+    if(!student||!canManage())return;
     const entry=entryId&&student.ledger.find(row=>row.id===entryId);
     if(entryId&&!entry)return;
     const label=entry?'Estornar lançamento':'Retirar pontos';
@@ -305,9 +359,9 @@
   }
   function showAccountAction(id, action) {
     const u = users.find(item => item.id === id); if (!u) return;
-    if(staffRole!=='admin')return;
+    if(!canManage())return;
     if(action==='code'){
-      if(staffRole!=='admin')return;
+      if(!canManage())return;
       modal('Código de acesso sem e-mail',u.name,`<p class="confirm-text">Gere um código para <strong>${esc(u.email)}</strong> e envie a mensagem pronta ao aluno. O código vence em 24 horas, funciona uma vez e um novo código cancela o anterior.</p><p class="form-error" id="accessCodeError" role="alert"></p><div class="modal-actions"><button class="btn soft" data-close>Cancelar</button><button class="btn green" data-issue-code="${esc(u.id)}">Gerar código</button></div>`);
       return;
     }
@@ -390,7 +444,7 @@
     const xpAdjustment=e.target.closest('[data-xp-adjust]');if(xpAdjustment){showXpAdjustment(xpAdjustment.dataset.user,xpAdjustment.dataset.xpAdjust);return}
     const account=e.target.closest('[data-account]');if(account){showAccountAction(account.dataset.user,account.dataset.account);return}
     const sendAccount=e.target.closest('[data-send-account]');if(sendAccount){
-      const u=users.find(item=>item.id===sendAccount.dataset.user);if(!u||staffRole!=='admin')return;
+      const u=users.find(item=>item.id===sendAccount.dataset.user);if(!u||!canManage())return;
       const action=sendAccount.dataset.sendAccount;
       sendAccount.disabled=true;$('#accountEmailError').textContent='';
       api.invokeFunction('uaulingo-student-access-email',{action,student_id:u.id}).then(result=>{
@@ -401,7 +455,7 @@
       return;
     }
     const issue=e.target.closest('[data-issue-code]');if(issue){
-      const u=users.find(item=>item.id===issue.dataset.issueCode);if(!u||staffRole!=='admin')return;
+      const u=users.find(item=>item.id===issue.dataset.issueCode);if(!u||!canManage())return;
       issue.disabled=true;
       api.invokeFunction('uaulingo-access-code',{action:'issue',student_id:u.id}).then(result=>{
         const expiry=new Date(result.expires_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
@@ -431,11 +485,11 @@
     if(e.target.id==='addForm'){e.preventDefault();const name=$('#studentName').value.trim(),email=$('#studentEmail').value.trim().toLowerCase();if(users.some(u=>u.email.toLowerCase()===email)){$('#formError').textContent='Este e-mail já está cadastrado.';return}const button=e.target.querySelector('button[type=submit],button:not([type])');button.disabled=true;api.table('uaulingo_students','',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({full_name:name,purchase_email:email})}).then(loadUsers).then(()=>{closeModal();toast(name+' adicionado(a).')}).catch(error=>{$('#formError').textContent=friendlyError(error);button.disabled=false});return}
     if(e.target.id==='emailEditForm'){e.preventDefault();const u=users.find(item=>item.id===e.target.dataset.user),email=$('#editEmail').value.trim().toLowerCase();if(!u)return;if(!validEmail(email)){$('#formError').textContent='Informe um e-mail válido.';return}if(users.some(item=>item.id!==u.id&&item.email.toLowerCase()===email)){$('#formError').textContent='Este e-mail já está cadastrado.';return}const button=e.target.querySelector('button[type=submit]');button.disabled=true;api.table('uaulingo_students',`?id=eq.${u.id}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({purchase_email:email})}).then(loadUsers).then(()=>{showDetails(u.id);toast('E-mail atualizado.')}).catch(error=>{$('#formError').textContent=friendlyError(error);button.disabled=false});return}
     if(e.target.id==='xpAdjustForm'){e.preventDefault();submitXpAdjustment(e.target);return}
-    if(['bonusXpForm','grantAchievementForm','manualChallengeForm'].includes(e.target.id)){
+    if(e.target.id==='manualStageForm'){e.preventDefault();if(!e.target.querySelector('button').disabled)submitManualStage(e.target);return}
+    if(['bonusXpForm','grantAchievementForm'].includes(e.target.id)){
       e.preventDefault();const form=e.target,studentId=form.dataset.user,button=form.querySelector('button');button.disabled=true;
       const request=form.id==='bonusXpForm'?api.rpc('uaulingo_award_bonus_xp',{p_student_id:studentId,p_points:Number(form.elements.points.value),p_reason:form.elements.reason.value.trim()}):
-        form.id==='grantAchievementForm'?api.rpc('uaulingo_grant_achievement',{p_student_id:studentId,p_achievement_id:form.elements.achievement.value}):
-        api.rpc('uaulingo_complete_challenge_manually',{p_student_id:studentId,p_implementation_id:form.elements.implementation.value});
+        api.rpc('uaulingo_grant_achievement',{p_student_id:studentId,p_achievement_id:form.elements.achievement.value});
       request.then(loadUsers).then(()=>showDetails(studentId)).then(()=>toast(form.id==='grantAchievementForm'?'Conquista liberada.':'Conclusão e pontos registrados; aluno notificado.')).catch(error=>{const el=$('#awardError');if(el)el.textContent=friendlyError(error);button.disabled=false});return;
     }
   });
@@ -443,6 +497,10 @@
     if(e.target.id==='pointsCsvFile'){try{pointsImportRows=preparePointsCSV(await file.text());$('#pointsCsvPreview').innerHTML='<strong>'+pointsImportRows.length+' aluno(s) · '+pointsImportRows.reduce((sum,row)=>sum+row.pontos,0)+' XP no total</strong><ul>'+pointsImportRows.slice(0,8).map(row=>'<li>'+esc(row.email)+' · +'+row.pontos+' XP · '+esc(row.motivo)+'</li>').join('')+'</ul>';$('#confirmPointsImport').disabled=false;$('#formError').textContent=''}catch(error){pointsImportRows=[];$('#pointsCsvPreview').textContent='Corrija o arquivo e selecione novamente.';$('#formError').textContent=error.message;$('#confirmPointsImport').disabled=true}return}
     try{const result=prepareCSV(await file.text());importRows=result.valid;$('#csvPreview').innerHTML='<strong>'+result.valid.length+' novo(s) aluno(s) · '+result.invalid.length+' linha(s) ignorada(s)</strong>'+(result.valid.length?'<ul>'+result.valid.slice(0,5).map(r=>'<li>'+esc(r.name)+' · '+esc(r.email)+'</li>').join('')+'</ul>':'')+(result.invalid.length?'<small>'+esc(result.invalid.slice(0,3).join(' | '))+'</small>':'');$('#confirmImport').disabled=!result.valid.length;$('#formError').textContent=''}catch(err){importRows=[];$('#csvPreview').textContent='Não foi possível ler o arquivo.';$('#formError').textContent=err.message;$('#confirmImport').disabled=true}});
   $('#search').addEventListener('input',render);
+  document.addEventListener('change',event=>{
+    const form=event.target.form;
+    if(form?.id==='manualStageForm')updateManualStage(form,event.target.name==='implementation');
+  });
   $('#statusFilter').addEventListener('change',render);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeModal()});
 

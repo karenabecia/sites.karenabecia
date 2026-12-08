@@ -266,4 +266,9 @@
 #view-map .map-stop.completed .stop-copy small,#view-map .map-stop.completed .stop-copy strong,#view-map .map-stop.completed .stop-copy span{color:#075c39}
 #view-map .map-stop.completed .stop-copy .stop-complete{display:block;width:max-content;max-width:100%;margin:7px auto 0;padding:4px 9px;border-radius:6px;background:#087a45;color:#fff;font-size:.7rem;font-weight:900;letter-spacing:.04em;text-align:center}
 .modal-scrim.show{z-index:1200}.onboarding-guide{display:flex;align-items:center;gap:10px;margin:18px 0}.onboarding-gptina{width:130px;height:130px;flex:none;background:url('uaulingo-gptina-poses-implementacoes.png') 0 0/300% 200% no-repeat;image-rendering:pixelated;animation:onboarding-hello 2.4s ease-in-out infinite}.onboarding-speech{position:relative;background:#f5ecff;border:2px solid #a85bdb;border-radius:16px;padding:16px;color:#35145c}.onboarding-speech:before{content:'';position:absolute;left:-13px;top:48%;border-top:12px solid transparent;border-bottom:12px solid transparent;border-right:12px solid #a85bdb}.onboarding-speech p{margin:7px 0 0}.onboarding-actions{display:flex;flex-wrap:wrap;gap:10px}.onboarding-attendance-note{margin:17px 0 0;padding:12px 14px;border-radius:10px;background:#e5f9eb;color:#0c6744;font-weight:800}@keyframes onboarding-hello{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}@media(max-width:520px){.onboarding-guide{align-items:flex-start}.onboarding-gptina{width:92px;height:92px}.onboarding-speech{font-size:.85rem;padding:12px}}
-
+/* As porcentagens correspondem aos pontos da pista no viewBox 1000 × 640. */
+#view-map .map-chapter.from-level-three .map-route{height:100%}
+#view-map .map-chapter.from-level-three .map-stop.lesson{top:27.34375%}
+#view-map .map-chapter.from-level-three .map-stop.quiz{top:52.8125%}
+#view-map .map-chapter.from-level-three .map-stop.challenge{top:79.6875%}
+#view-map .map-chapter.from-level-three .map-stop .stop-short{position:absolute;top:100%;white-space:nowrap}
