@@ -11,7 +11,7 @@
     const flush = () => {
       if (!group.length) return;
       if (type === 'paragraph') blocks.push('<p>' + group.map(inline).join('<br>') + '</p>');
-      else blocks.push('<' + type + '>' + group.map(text => '<li>' + inline(text) + '</li>').join('') + '</' + type + '>');
+      else blocks.push('<' + type + '>' + group.map(text => '<li>' + text.split('\n').map(inline).join('<br>') + '</li>').join('') + '</' + type + '>');
       group = [];
       type = '';
     };
@@ -22,6 +22,10 @@
       }
       const bullet = line.match(/^\s*[-*•]\s+(.+)/);
       const numbered = line.match(/^\s*\d+\.\s+(.+)/);
+      if ((type === 'ul' || type === 'ol') && !bullet && !numbered && /^ {2,}\S/.test(line)) {
+        group[group.length - 1] += '\n' + line.trimStart();
+        continue;
+      }
       const nextType = bullet ? 'ul' : numbered ? 'ol' : 'paragraph';
       if (nextType !== type) flush();
       type = nextType;
