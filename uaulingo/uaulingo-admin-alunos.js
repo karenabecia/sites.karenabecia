@@ -138,7 +138,7 @@
         api.table('uaulingo_student_achievements',`?select=achievement_id,released_at&student_id=eq.${u.id}`),
         api.table('uaulingo_achievements','?select=id,title,certificate_enabled,certificate_image_path'),
         api.table('uaulingo_xp_ledger',`?select=id,implementation_id,source,xp,reason,created_at,awarded_by,reverses_xp_id&student_id=eq.${u.id}&order=created_at.desc`),
-        api.table('uaulingo_implementations','?select=id,title,challenge&order=implementation_number.asc'),
+        api.table('uaulingo_implementations','?select=id,title,implementation_number&order=implementation_number.asc'),
         api.table('uaulingo_term_acceptances',`?select=accepted_at,document_version&student_id=eq.${u.id}&document_version=eq.2026-11-10&limit=1`),
         api.table('uaulingo_study_diagnoses',`?select=result_key,completed_at&student_id=eq.${u.id}&order=completed_at.desc&limit=5`),
         api.rpc('student_access_history',{p_student_id:u.id}).catch(()=>null),
@@ -149,6 +149,12 @@
       u.accessHistory=Array.isArray(accessHistory)?accessHistory.map(row=>displayAccess(row.accessed_at)):null;
       u.achievementDefinitions=definitions;u.implementations=implementations;
       u.ledger=ledger;u.xp=ledger.reduce((sum,row)=>sum+(Number(row.xp)||0),0);
+      const firstLevel=implementations.find(item=>Number(item.implementation_number)===1);
+      u.firstLevel=firstLevel?{id:firstLevel.id,title:firstLevel.title,completed:{
+        tutorial:ledger.some(item=>item.reason==='Tutorial concluído'),
+        group:ledger.some(item=>item.reason==='Entrada no grupo de WhatsApp'),
+        lesson:steps?.some(item=>item.implementation_id===firstLevel.id&&item.lesson)??false
+      }}:null;
       const completionByItem = new Map();
       if(u.termAcceptedAt) completionByItem.set('terms',{title:'Termos de acesso',date:u.termAcceptedAt});
       const firstSteps = {'Tutorial concluído':'Tutorial','Entrada no grupo de WhatsApp':'Grupo de WhatsApp'};
@@ -181,7 +187,7 @@
         certificateReady:!!(byId.get(item.achievement_id)?.certificate_enabled&&byId.get(item.achievement_id)?.certificate_image_path),
         certificateEnabled:!!byId.get(item.achievement_id)?.certificate_enabled
       }));
-    } catch(error) {u.achievements=[];u.achievementDefinitions=[];u.implementations=[];u.ledger=[];u.termAcceptedAt=null;u.studyDiagnoses=[];u.studyProgress=[];u.accessHistory=null;toast('Não foi possível carregar os detalhes: '+friendlyError(error))}
+    } catch(error) {u.achievements=[];u.achievementDefinitions=[];u.implementations=[];u.firstLevel=null;u.ledger=[];u.termAcceptedAt=null;u.studyDiagnoses=[];u.studyProgress=[];u.accessHistory=null;toast('Não foi possível carregar os detalhes: '+friendlyError(error))}
     const activity = {
       accesses: Array.isArray(u.accessHistory)&&u.accessHistory.length ? u.accessHistory : (u.lastAccess!=='—'?[u.lastAccess]:[]),
       completed,
@@ -223,31 +229,48 @@
     if(student.status!=='active')return '';
     const rows=student.manualOptions;
     if(!Array.isArray(rows))return '<p class="empty-detail">Não foi possível carregar as etapas para conclusão manual.</p>';
-    if(!rows.length)return '<p class="empty-detail">Nenhuma etapa pendente em fases publicadas.</p>';
-    const phases=new Map(rows.map(row=>[row.implementation_id, row]));
+    if(!rows.length&&!student.firstLevel)return '<p class="empty-detail">Nenhuma etapa pendente em fases publicadas.</p>';
+    const phases=new Map();
+    if(student.firstLevel)phases.set(student.firstLevel.id,{implementation_id:student.firstLevel.id,level_number:1,level_title:student.firstLevel.title});
+    for(const row of rows)phases.set(row.implementation_id,row);
     const phasesHtml=[...phases.values()].map(row=>'<option value="'+esc(row.implementation_id)+'">Nível '+esc(row.level_number)+' · '+esc(row.level_title)+'</option>').join('');
     return '<form id="manualStageForm" data-user="'+esc(student.id)+'" class="award-form">'+
       '<h4>Concluir etapa do mapa</h4>'+
       '<label class="field"><span>Fase</span><select name="implementation" required><option value="">Selecione</option>'+phasesHtml+'</select></label>'+
       '<label class="field"><span>Etapa</span><select name="stage" required disabled><option value="">Selecione</option></select></label>'+
-      '<label class="field"><span>Pontuação</span><select name="percent" required><option value="100">100% do XP</option><option value="50">50% do XP</option></select></label>'+
+      '<label class="field"><span>Pontuação</span><select name="percent" required disabled><option value="100">100% do XP</option><option value="50">50% do XP</option></select></label>'+
       '<button class="btn purple" type="submit" disabled>Marcar como concluída</button>'+
       '<p class="manual-stage-feedback" role="status"></p></form>';
   }
   function updateManualStage(form,phaseChanged=false){
     const student=users.find(item=>item.id===form.dataset.user);
-    const rows=(student?.manualOptions||[]).filter(row=>row.implementation_id===form.elements.implementation.value);
+    const phase=form.elements.implementation.value;
+    const rows=(student?.manualOptions||[]).filter(row=>row.implementation_id===phase);
+    const firstLevel=!!phase&&student?.firstLevel?.id===phase;
     const stages=form.elements.stage;
-    if(phaseChanged)stages.innerHTML='<option value="">Selecione</option>'+rows.map(row=>'<option value="'+esc(row.stage)+'">'+esc(row.label)+'</option>').join('');
+    if(phaseChanged){
+      const options=firstLevel?[
+        {stage:'tutorial',label:'Tutorial'},
+        {stage:'group',label:'Grupo de WhatsApp'},
+        {stage:'lesson',label:'Onboarding'}
+      ]:rows;
+      stages.innerHTML='<option value="">Selecione</option>'+options.map(option=>{
+        const enabled=rows.some(row=>row.stage===option.stage);
+        const status=student?.firstLevel?.completed[option.stage]?' · Concluída':' · Indisponível';
+        return '<option value="'+esc(option.stage)+'"'+(enabled?'':' disabled')+'>'+esc(option.label)+(enabled?'':status)+'</option>';
+      }).join('');
+      if(firstLevel)stages.insertAdjacentHTML('beforeend','<option disabled>Termo de acesso · '+(student.termAcceptedAt?'Aceito':'Aceite pelo aluno')+'</option>');
+    }
     const selected=rows.find(row=>row.stage===stages.value);
     const percent=Number(form.elements.percent.value);
-    stages.disabled=!rows.length;
+    stages.disabled=!firstLevel&&!rows.length;
+    form.elements.percent.disabled=!selected;
     form.querySelector('button').disabled=!selected;
     const feedback=form.querySelector('.manual-stage-feedback');
     feedback.textContent=selected
       ? '+'+Math.max(0,Math.round(selected.base_xp*percent/100)-selected.credited_xp)+' XP a creditar'+
         (selected.credited_xp?' · '+selected.credited_xp+' XP já recebidos nesta etapa':'')
-      : '';
+      : firstLevel&&!rows.length?'Nenhuma etapa de Primeiros passos disponível para conclusão manual.':'';
   }
   async function submitManualStage(form){
     const button=form.querySelector('button'),feedback=form.querySelector('.manual-stage-feedback');
