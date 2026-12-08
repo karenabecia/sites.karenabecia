@@ -206,6 +206,12 @@
 </style>
   <link rel="stylesheet" href="uaulingo-map.css">
   <link rel="stylesheet" href="uaulingo-student-theme.css">
+  <style>
+    .challenge-linkedin h2{margin:1.15em 0 .45em;font-size:1.25rem}
+    .challenge-linkedin ol{padding-left:1.45rem;margin:0 0 1.15rem}
+    .challenge-linkedin li{margin:.45em 0}
+    .challenge-linkedin blockquote{margin:0 0 1rem;padding:12px 16px;border-left:4px solid var(--purple);background:#ffffff9c;border-radius:0 10px 10px 0}
+  </style>
   <link rel="stylesheet" href="uaulingo-student-shell.css?v=87b344ed8566">
   <script src="uaulingo-student-shell.js"></script>
   <script>document.addEventListener("DOMContentLoaded", async () => {
@@ -1017,25 +1023,37 @@
     if(liveEtl)renderLiveEtlChallenge(index);else renderChallenge(index);
     view('challenge');
   }
-  function renderLiveEtlChallenge(index){
-    const challenge=moduleFor(index).challenge;
-    const content=$('#challengeContent');
+  function liveEtlChallengeMarkup(challenge){
+    const linkedIn=challenge.submission==='linkedin_post';
     let resources='';
     try{
       const url=new URL(challenge.resources_url);
-      if(url.protocol==='https:')resources='<p><a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">Abrir materiais do desafio ↗</a></p>';
+      if(url.protocol==='https:')resources='<p><a '+(linkedIn?'class="btn btn-ghost btn-small" ':'')+'href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+(linkedIn?'Baixar planilha do desafio':'Abrir materiais do desafio')+' ↗</a></p>';
     }catch{}
-    content.innerHTML='<button class="back-button" data-view="map">← Voltar ao mapa</button>'+
-      '<div class="challenge-main"><h1>'+esc(challenge.title||'Desafio da implementação')+'</h1><p style="white-space:pre-wrap">'+esc(challenge.instructions)+'</p>'+resources+'</div>'+
+    const sections=linkedIn?challenge.instructions.split('\n\n').map(block=>{
+      const label=['A solicitação do seu gestor (simulada)','O que fazer','A entrega: resolver no post do LinkedIn'].includes(block);
+      if(label)return '<h2>'+esc(block)+'</h2>';
+      if(block.startsWith('“')&&block.endsWith('”'))return '<blockquote>'+esc(block)+'</blockquote>';
+      if(/^1\. /.test(block))return '<ol>'+block.split('\n').map(row=>'<li>'+esc(row.replace(/^\d+\. /,''))+'</li>').join('')+'</ol>';
+      return '<p>'+esc(block)+'</p>';
+    }).join(''):'<p style="white-space:pre-wrap">'+esc(challenge.instructions)+'</p>';
+    return '<button class="back-button" data-view="map">← Voltar ao mapa</button>'+
+      '<div class="challenge-main'+(linkedIn?' challenge-linkedin':'')+'"><h1>'+esc(challenge.title||'Desafio da implementação')+'</h1>'+(linkedIn?resources:'')+sections+(linkedIn?'':resources)+'</div>'+
       '<div class="panel"><p id="liveEtlChallengeStatus" role="status">Consultando sua entrega…</p>'+
       '<p id="liveEtlChallengeReview" style="white-space:pre-wrap" hidden></p>'+
       '<form class="challenge-submit" id="liveEtlChallengeForm" hidden style="display:none">'+
       '<p class="activity-xp-preview" id="challengeXpPreview" role="status" hidden></p>'+
-      '<label for="liveEtlChallengeUrl">Link do desafio resolvido</label>'+
-      '<input id="liveEtlChallengeUrl" name="url" type="url" inputmode="url" placeholder="https://..." maxlength="2000" required>'+
+      '<label for="liveEtlChallengeUrl">'+(linkedIn?'Link do post publicado no LinkedIn':'Link do desafio resolvido')+'</label>'+
+      '<input id="liveEtlChallengeUrl" name="url" type="url" inputmode="url" placeholder="'+
+      (linkedIn?'https://www.linkedin.com/posts/...':'https://...')+'" maxlength="2000" required>'+
       '<button class="btn btn-purple" type="submit">Enviar para validação</button></form></div>';
+  }
+  function renderLiveEtlChallenge(index){
+    const challenge=moduleFor(index).challenge;
+    $('#challengeContent').innerHTML=liveEtlChallengeMarkup(challenge);
     const form=$('#liveEtlChallengeForm');
     form.dataset.moduleIndex=String(index);
+    form.dataset.submission=challenge.submission||'';
     form.addEventListener('submit',submitLiveEtlChallenge);
     showActivityXp($('#challengeXpPreview'),index,'challenge');
     refreshLiveEtlChallenge(form);
@@ -1046,7 +1064,8 @@
     if(submission?.status==='approved')status.textContent='Desafio aprovado pela equipe.';
     else if(submission?.status==='pending')status.textContent='Entrega enviada. Aguardando avaliação da equipe.';
     else if(submission?.status==='rejected')status.textContent='A equipe solicitou uma revisão.'+(canSend?' Envie o link atualizado.':'');
-    else status.textContent=canSend?'Envie o link da sua solução.':'O desafio está fora do período de envio.';
+    else status.textContent=!canSend?'O desafio está fora do período de envio.':
+      form.dataset.submission==='linkedin_post'?'Envie o link direto da publicação no LinkedIn.':'Envie o link da sua solução.';
     review.textContent=submission?.review_note||'';
     review.hidden=!review.textContent;
     form.hidden=!canSend||['approved','pending'].includes(submission?.status);
@@ -1555,7 +1574,7 @@
 })();
 
 });</script>
-<script src="uaulingo-supabase.js"></script><script src="uaulingo-certificate.js"></script><script src="uaulingo-student-gate.js?v=ac8c05da34ae"></script><script src="uaulingo-student-study.js"></script><script src="uaulingo-student-inbox.js?v=2ab6b48b46f0"></script><script src="uaulingo-student-notifications.js"></script><script src="uaulingo-student-support.js?v=c40e0a51f193"></script><script src="uaulingo-tour-guide-v4.js"></script>
+<script src="uaulingo-supabase.js"></script><script src="uaulingo-certificate.js"></script><script src="uaulingo-student-gate.js?v=ac8c05da34ae"></script><script src="uaulingo-student-study.js"></script><script src="uaulingo-student-inbox.js?v=2ab6b48b46f0"></script><script src="uaulingo-student-notifications.js"></script><script src="uaulingo-student-support.js?v=29d3b541c091"></script><script src="uaulingo-tour-guide-v4.js"></script>
 </head>
 <body>
   <div class="uau-map-loading-screen" role="status" aria-label="Carregando mapa"><div class="uau-map-loading-box"><div class="uau-map-loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="uau-map-loading-label">CARREGANDO SUA JORNADA</span></div></div>

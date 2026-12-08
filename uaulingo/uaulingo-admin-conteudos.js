@@ -208,7 +208,7 @@
     if(title.length<2||instructions.length<10)throw Error('Informe o título e as instruções do desafio.');
     if(resources&&!isHttps(resources))throw Error('O link dos materiais do desafio deve começar com https://.');
     if(!Number.isInteger(xp)||xp<0||xp>1000)throw Error('Defina de 0 a 1000 XP para o desafio.');
-    return {title,instructions,resources_url:resources,xp_reward:xp,...activityDates('challenge','desafio',visibility),submission:'link_review'};
+    return {title,instructions,resources_url:resources,xp_reward:xp,...activityDates('challenge','desafio',visibility),submission:implementations.find(item=>item.id===editingId)?.challenge?.submission||'link_review'};
   }
   $('#addLesson').addEventListener('click',()=>openEditor(null));
   $('#addLessonInImplementation').addEventListener('click',()=>addLesson());
