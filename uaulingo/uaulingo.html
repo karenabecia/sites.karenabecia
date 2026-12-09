@@ -8,7 +8,7 @@
   <title>Uaulingo · Excel + IA</title>
   <link rel="icon" type="image/png" href="uaulingo-favicon.png">
   <link rel="stylesheet" href="uaulingo-student-support.css">
-  <link rel="stylesheet" href="uaulingo-msn-support.css">
+  <link rel="stylesheet" href="uaulingo-msn-support.css?v=9ef360c8d20a">
   <link rel="stylesheet" href="uaulingo-tour-guide.css">
   <style>.whatsapp-group-intro .group-join-link{display:flex;width:max-content;max-width:100%;margin:18px auto 0;text-align:center}.whatsapp-group-intro .group-return-note{margin:18px 0 16px}.whatsapp-group-intro #confirmWhatsappGroup{margin-top:2px}.whatsapp-question{margin:16px 0}.whatsapp-question legend{font-weight:800;color:#123f31;line-height:1.4;margin-bottom:12px}.whatsapp-options{display:grid;gap:9px}.whatsapp-option{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid #d8e5dc;border-radius:10px;cursor:pointer}.whatsapp-option:has(input:checked){border-color:#158b63;background:#e8f8ed}.whatsapp-option input{accent-color:#168b63}.whatsapp-answer-error{margin:12px 0;color:#a12828;font-weight:700}.whatsapp-question-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}</style>
   <style>.uau-student-checking body{visibility:hidden}.uau-access-error{max-width:600px;margin:12vh auto;padding:24px;font:16px/1.5 Arial,sans-serif;color:#063d2e}.uau-access-error a{color:#6e24aa;font-weight:800}</style>
@@ -204,7 +204,7 @@
 @media(max-width:740px){.implementation-grid{grid-template-columns:1fr}.implementation-xp{grid-template-columns:minmax(0,1fr) 78px}}
 @media(max-width:390px){.implementation-activities{gap:8px}.implementation-activity{padding:7px 8px}.implementation-xp .panel{padding:12px}}
 </style>
-  <link rel="stylesheet" href="uaulingo-map.css?v=74de484225e3">
+  <link rel="stylesheet" href="uaulingo-map.css?v=514fcbf2935b">
   <link rel="stylesheet" href="uaulingo-student-theme.css">
   <style>
     .challenge-linkedin h2{margin:1.15em 0 .45em;font-size:1.25rem}
@@ -212,7 +212,7 @@
     .challenge-linkedin li{margin:.45em 0}
     .challenge-linkedin blockquote{margin:0 0 1rem;padding:12px 16px;border-left:4px solid var(--purple);background:#ffffff9c;border-radius:0 10px 10px 0}
   </style>
-  <link rel="stylesheet" href="uaulingo-student-shell.css?v=87b344ed8566">
+  <link rel="stylesheet" href="uaulingo-student-shell.css?v=9f3ed618214d">
   <script src="uaulingo-student-shell.js"></script>
   <script>document.addEventListener("DOMContentLoaded", async () => {
   const localAchievementPreviewKey='uaulingo-local-achievements-preview';
@@ -584,7 +584,7 @@
       <div class="map-stops">${stopMarkup(mod,'lesson')}${stopMarkup(mod,'quiz')}${stopMarkup(mod,'challenge')}${index===0?termsStopMarkup():''}</div></div></section>`;
   }
   function appendMap(count) { const end=Math.min(visibleMapLevels(),mapLoaded+count);for(let i=mapLoaded;i<end;i++){ $('#journeyMap').insertAdjacentHTML('beforeend',chapterMarkup(i));renderedLevelCompletion[i]=levelComplete(i) }mapLoaded=end;updateTopMapLevel();updateContinueArrow(); }
-  function setupMap() { $('#introIllustration').innerHTML=pixel('sheet',270)+pixel('bot',100); appendMap(visibleMapLevels()); updateMapHud(); if(!resumingMapFromLink)setTimeout(()=>{if(currentView==='map'){$('#chapter-'+activeMapLevel())?.scrollIntoView({block:'start'});updateTopMapLevel();showClassDayPopup()}},140); }
+  function setupMap() { $('#introIllustration').innerHTML=pixel('sheet',270)+pixel('bot',100); appendMap(visibleMapLevels()); updateMapHud(); if(!resumingMapFromLink)setTimeout(()=>{if(currentView==='map'){const index=activeMapLevel();if(index>0||!matchMedia('(max-width: 750px)').matches)$('#chapter-'+index)?.scrollIntoView({block:'start'});updateTopMapLevel();showClassDayPopup()}},140); }
   function showClassDayPopup() {
     if(document.querySelector('#modalScrim.show,.tour-overlay:not([hidden]),.lesson-release-overlay'))return;
     const today=classDay(new Date());
@@ -1446,7 +1446,7 @@
   $('#mapResume').onclick=scrollToContinue;
   $('#mapReturnToContinue').onclick=scrollToContinue;
   $('#mapHudClose').onclick=()=>setMapHudClosed(true);
-  $('#mapHudReopen').onclick=()=>setMapHudClosed(false);
+  $('#mapHudReopen').onclick=()=>{setMapHudClosed(false);if(matchMedia('(max-width: 750px)').matches)requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));};
   document.addEventListener('click',event=>{
     const id=event.target.id;
     if(id==='termsAccept')acceptTerms(event.target);
@@ -1587,7 +1587,7 @@
 })();
 
 });</script>
-<link rel="stylesheet" href="uaulingo-lesson-summary.css"><script src="uaulingo-lesson-summary.js?v=3246286c0580"></script><script src="uaulingo-lesson-materials.js"></script><script src="uaulingo-supabase.js"></script><script src="uaulingo-certificate.js"></script><script src="uaulingo-student-gate.js?v=ac8c05da34ae"></script><script src="uaulingo-student-study.js"></script><script src="uaulingo-student-inbox.js?v=2ab6b48b46f0"></script><script src="uaulingo-student-notifications.js"></script><script src="uaulingo-student-support.js?v=29d3b541c091"></script><script src="uaulingo-tour-guide-v4.js"></script>
+<link rel="stylesheet" href="uaulingo-lesson-summary.css"><script src="uaulingo-lesson-summary.js?v=3246286c0580"></script><script src="uaulingo-lesson-materials.js"></script><script src="uaulingo-supabase.js"></script><script src="uaulingo-certificate.js"></script><script src="uaulingo-student-gate.js?v=ac8c05da34ae"></script><script src="uaulingo-student-study.js"></script><script src="uaulingo-student-inbox.js?v=2ab6b48b46f0"></script><script src="uaulingo-student-notifications.js"></script><script src="uaulingo-student-support.js?v=2d05ed393c58"></script><script src="uaulingo-tour-guide-v4.js"></script>
 </head>
 <body>
   <div class="uau-map-loading-screen" role="status" aria-label="Carregando mapa"><div class="uau-map-loading-box"><div class="uau-map-loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="uau-map-loading-label">CARREGANDO SUA JORNADA</span></div></div>

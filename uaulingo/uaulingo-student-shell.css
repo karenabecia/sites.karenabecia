@@ -64,7 +64,7 @@
 #view-schedule .schedule-implementation .accordion-title small{display:block;margin-top:5px;line-height:1.4}
 #view-schedule .schedule-implementation .accordion-date{flex:none;width:min(250px,28%);padding:10px 12px;background:var(--schedule-soft);border:1px solid var(--schedule-color);border-radius:8px;text-align:left}
 #view-schedule .schedule-implementation .accordion-date strong{display:block;color:var(--schedule-color);font-size:.88rem;line-height:1.35}
-#view-schedule .schedule-implementation .schedule-description{max-width:850px;margin:2px 0 18px;color:#344840;line-height:1.65}
+#view-schedule .schedule-implementation .schedule-description{max-width:850px;margin:2px 0 18px;color:#344840;line-height:1.65;white-space:pre-line}
 #view-schedule .schedule-days{display:flex;flex-wrap:wrap;gap:7px 15px;align-items:center;padding:10px 13px;margin-bottom:12px;background:var(--schedule-soft);border-left:4px solid var(--schedule-color);color:var(--schedule-color)}
 #view-schedule .schedule-days span{font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
 #view-schedule .schedule-locked .accordion-toggle{filter:none;opacity:1}
@@ -197,3 +197,7 @@
 @media(max-width:850px){.topbar{height:auto;min-height:94px;display:flex;flex-wrap:wrap;align-content:center;padding:5px 12px;gap:2px}.top-stats{order:0;width:100%;justify-content:flex-end;gap:5px}.top-left{order:1;width:100%}.top-stats .top-chip{padding:6px 8px;font-size:.68rem}.top-message{width:33px;height:33px;padding:6px}.top-message svg{width:19px;height:19px}.top-stats .notice-bell{width:33px;height:33px}.top-stats .tour-help{width:30px;height:30px}.top-stats .avatar{width:32px;height:32px}.mobile-brand img{width:76px}.map-top-level{max-width:calc(100vw - 112px)}.map-top-badge{font-size:.53rem;padding:4px 5px}.map-top-copy strong{font-size:.74rem}.map-top-copy small{font-size:.56rem}#view-map .map-hud,#view-map .map-hud-reopen{top:94px}#view-map .map-chapter{scroll-margin-top:105px}}
 @media(max-width:390px){.top-stats{gap:3px}.top-stats .top-chip{padding:5px 6px}.map-top-copy small{display:none}}
 @media(max-width:750px){#view-map .chapter-date{min-width:130px}#view-map .world-forest .map-welcome-guide{left:auto;right:2%;top:57%;width:min(145px,38vw);height:min(145px,38vw)}#view-map .world-forest .welcome-brief{left:auto;right:calc(2% + min(140px,36vw));top:54%;width:min(180px,50%);padding:9px 10px}#view-map .world-forest .welcome-brief strong{font-size:.78rem}#view-map .world-forest .welcome-brief p{font-size:.65rem;line-height:1.3}#view-map .map-return-to-continue{right:15px;bottom:85px;width:62px;height:62px}#view-map .map-return-to-continue img{width:46px;height:46px}}
+
+@media(max-width:750px){
+  #view-map .map-hud{position:relative;top:auto}
+}

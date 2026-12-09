@@ -226,7 +226,7 @@
 #view-map .world-prompt .map-stop.challenge:hover,#view-map .world-prompt .map-stop.challenge:focus-visible{z-index:20}
 #view-map .world-prompt .map-stop.challenge .stop-copy{top:50%;bottom:auto;left:calc(50% + 62px);right:auto;margin:0;transform:translateY(calc(-50% + 5px))}
 #view-map .world-prompt .map-stop.challenge:hover .stop-copy,#view-map .world-prompt .map-stop.challenge:focus-visible .stop-copy{transform:translateY(-50%)}
-@media(max-width:750px){#view-map .world-prompt .map-stop.challenge .stop-copy{left:calc(50% + 46px);width:150px;max-width:150px}}
+@media(max-width:750px){#view-map .world-prompt .map-stop.challenge .stop-copy{top:auto;bottom:100%;left:50%;margin:0 0 9px;width:150px;max-width:150px;transform:translate(-50%,5px)}#view-map .world-prompt .map-stop.challenge:hover .stop-copy,#view-map .world-prompt .map-stop.challenge:focus-visible .stop-copy{transform:translate(-50%,0)}}
 #view-map .world-forest .map-stop.terms{left:53%;top:590px;width:182px;z-index:5}
 #view-map .world-forest .map-stop.terms .route-coin{background:#f2e7ff;border-color:#834ab9;box-shadow:0 7px 0 #5a388575,inset 0 -7px 0 #dbc3f2}
 #view-map .world-forest .map-stop.terms .terms-icon{display:grid;place-items:center;width:86px;height:86px;color:#6d37a4;font:900 2.8rem monospace}
@@ -272,3 +272,8 @@
 #view-map .map-chapter.from-level-three .map-stop.quiz{top:52.8125%}
 #view-map .map-chapter.from-level-three .map-stop.challenge{top:79.6875%}
 #view-map .map-chapter.from-level-three .map-stop .stop-short{position:absolute;top:100%;white-space:nowrap}
+
+/* No celular, preencher o cenário com um recorte central e manter a proporção da arte. */
+@media(max-width:750px){
+  #view-map .map-chapter:is(.world-forest,.world-etl,.world-prompt,.world-dashboard,.world-chatgpt) .map-stage{background-size:cover}
+}

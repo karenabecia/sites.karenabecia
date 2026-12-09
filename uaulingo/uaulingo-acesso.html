@@ -25,7 +25,21 @@
     .loading-box{background:transparent;border:0;box-shadow:none}.loading-box p,.loading-percent{display:none}
     @media(prefers-reduced-motion:reduce){.pixel-field i{animation:none;opacity:.35}.primary{transition:none}}
     @media(max-width:900px){.shell{grid-template-columns:1fr}.story{min-height:290px;padding:23px 25px}.story-main{margin:16px 0 0}.story h1{font-size:2.6rem;max-width:470px}.story p{font-size:.88rem}.hero-art{position:absolute;width:225px;right:2%;bottom:10px;opacity:.9}.story-foot{display:none}.main{padding:36px 20px 50px}}
-    @media(max-width:560px){.story{min-height:0}.story-main{max-width:none}.story h1{font-size:2.12rem}.story p{font-size:.78rem}.hero-art{position:relative;width:195px;right:auto;bottom:auto;margin:2px auto -15px}.card{padding:24px}.links{flex-direction:column;align-items:flex-start;gap:1px}}
+    @media(max-width:560px){
+      .story{min-height:0;padding:12px 20px 16px}
+      .story:after{font-size:34px;right:13px;top:4px}
+      .brand-logo{width:146px}
+      .story-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;max-width:none;margin:0}
+      .story h1{margin:0;font-size:clamp(1.1rem,5.8vw,1.65rem);line-height:1.05}
+      .hero-art{position:relative;width:min(100%,151px);right:auto;bottom:auto;margin:0 auto}
+      .main{padding:20px 16px 36px}
+      .card{padding:20px}
+      .pixel-icon{width:36px;height:36px;margin-bottom:14px;font-size:21px}
+      .field input{font-size:1rem}
+      .links:not(.login-links){flex-direction:column;align-items:flex-start;gap:2px}
+      .login-links{gap:4px;margin-top:12px;padding-top:8px}
+      .login-links .secondary{min-height:44px;font-size:.78rem}
+    }
   </style>
   <script src="uaulingo-supabase.js"></script>
 </head>

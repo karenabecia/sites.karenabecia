@@ -73,3 +73,7 @@
 @media(max-width:1080px){.msn-stage{grid-template-columns:minmax(0,1fr) 105px}.msn-portrait .msn-avatar{width:68px;height:68px}}
 @media(max-width:800px){#view-support .support-layout{grid-template-columns:1fr}.msn-stage{grid-template-columns:minmax(0,1fr) 100px}.msn-toolbar{overflow-x:auto}.msn-toolbar button{min-width:65px}}
 @media(max-width:560px){.msn-stage{grid-template-columns:1fr}.msn-portraits{flex-direction:row;order:-1;justify-content:flex-start;border-left:0;border-bottom:2px solid #a8b8d7;padding:7px;gap:8px}.msn-portrait{display:flex;align-items:center;text-align:left;padding:4px 7px}.msn-portrait .msn-avatar{width:38px;height:38px}.msn-avatar-ring{padding:2px}.msn-portrait small{max-width:90px}#view-support .chat-timeline,#ticketDetail .chat-body{max-height:48vh}.msn-toolbar button{min-width:58px;padding:3px}.msn-toolbar button span{font-size:.57rem}}
+
+#view-support .support-list .student-ticket-title{display:flex;align-items:center;gap:6px}
+#view-support .student-ticket-title>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#view-support .student-ticket-title .msn-unread-dot{flex:none}

@@ -1,5 +1,22 @@
 (() => {
   const sidebar=document.querySelector('.sidebar');if(!sidebar)return;
+  const mobileToggle=document.createElement('button');
+  mobileToggle.type='button';
+  mobileToggle.className='uau-team-menu-toggle';
+  mobileToggle.textContent='Menu da equipe';
+  mobileToggle.setAttribute('aria-expanded','false');
+  const logo=sidebar.querySelector('.logo');
+  const logoItem=logo?.closest('a')||logo;
+  if(logoItem?.parentElement===sidebar)logoItem.after(mobileToggle);else sidebar.prepend(mobileToggle);
+  const toggleMenu=open=>{
+    sidebar.classList.toggle('uau-mobile-menu-open',open);
+    mobileToggle.setAttribute('aria-expanded',String(open));
+  };
+  mobileToggle.addEventListener('click',()=>toggleMenu(!sidebar.classList.contains('uau-mobile-menu-open')));
+  sidebar.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||!sidebar.classList.contains('uau-mobile-menu-open')||!matchMedia('(max-width:750px)').matches)return;
+    toggleMenu(false);mobileToggle.focus();
+  });
   const logout=sidebar.querySelector('#logoutButton');
   let navLinks=sidebar.querySelector('#navLinks');
   if(!navLinks){
@@ -53,7 +70,24 @@
   .sidebar #logoutButton{margin-top:20px}
   .uau-unread-count[hidden]{display:none!important}.uau-unread-count{margin-left:auto;display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:50px;background:#a837f2;color:white;font:900 .7rem Arial}
   .sidebar .uau-menu-counter-link{display:flex!important;align-items:center;gap:8px}
-  @media(max-width:750px){.sidebar{position:sticky!important;inset:auto!important;top:0!important;width:100%!important;height:auto!important;max-height:125px;display:flex!important;align-items:center;gap:6px;flex-wrap:wrap;padding:10px!important;overflow:visible!important}.sidebar:before{display:none}.sidebar .logo{width:115px;margin:0}.sidebar .nav-label{display:none}.sidebar>.nav-item,.sidebar .nav-link-toggle{width:auto;padding:8px;margin:0}.sidebar .nav-links{margin:0}.sidebar .nav-subitems{position:absolute;top:100%;right:0;min-width:190px;background:#0c302b;border-radius:9px}.sidebar .nav-subitems a{padding:10px 14px}.sidebar #logoutButton{margin:0}.shell{padding-left:0!important;display:block!important;grid-template-columns:none!important}}
+  .sidebar .uau-team-menu-toggle{display:none}
+  @media(max-width:750px){
+    .sidebar{position:sticky!important;inset:auto!important;top:0!important;width:100%!important;height:auto!important;max-height:min(62vh,480px);display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:8px 12px!important;overflow-y:auto!important}
+    .sidebar:before,.sidebar .nav-label{display:none}
+    .sidebar .logo{width:115px;margin:0}
+    .sidebar .uau-team-menu-toggle{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 9px;border:1px solid #94c5a7;border-radius:8px;background:transparent;color:#e9f8ee;font:800 .78rem Arial;text-align:left;cursor:pointer}
+    .sidebar .uau-team-menu-toggle:after{content:"⌄";font-size:1rem}
+    .sidebar .uau-team-menu-toggle[aria-expanded="true"]:after{content:"⌃"}
+    .sidebar .uau-team-menu-toggle:focus-visible{outline:2px solid #b5f8bd;outline-offset:2px}
+    .sidebar:not(.uau-mobile-menu-open)>.nav-item,.sidebar:not(.uau-mobile-menu-open)>.nav-links{display:none!important}
+    .sidebar>.nav-item,.sidebar>.nav-links{grid-column:1/-1;min-width:0}
+    .sidebar>.nav-item,.sidebar .nav-link-toggle{width:100%;min-height:44px;padding:8px;margin:0}
+    .sidebar .nav-links,.sidebar #logoutButton{margin:0}
+    .sidebar .nav-subitems{position:static;min-width:0;background:#0c302b;border-radius:9px}
+    .sidebar .nav-links:not(.open) .nav-subitems{display:none}
+    .sidebar .nav-subitems a{padding:10px 14px}
+    .shell{padding-left:0!important;display:block!important;grid-template-columns:none!important}
+  }
   `;document.head.appendChild(style);
   async function update(){
     try{
