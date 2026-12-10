@@ -147,7 +147,24 @@
   .achievement-preview:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
   .achievement-detail-art{width:min(100%,320px);aspect-ratio:1;margin:0 auto 16px;display:grid;place-items:center;font-size:3rem}
   .achievement-detail-art img{width:100%;height:100%;object-fit:contain}
-  .achievement-detail-meta{margin:0 0 12px}.achievement-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.achievement-actions a{text-decoration:none}.achievement-caption{display:block;width:100%;resize:vertical;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:8px}
+  .achievement-detail-meta{margin:0 0 12px}.achievement-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.achievement-actions a{text-decoration:none}.modal:has(.achievement-share){width:min(560px,100%);border:1px solid #dabcec;max-height:min(90vh,calc(100dvh - 32px))}
+  .modal:has(.achievement-share) .modal-head h2{margin:0}
+  .achievement-share{display:grid;gap:12px}
+  .achievement-share-card{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:12px;padding:10px;border:1px solid #e1cef1;border-radius:12px;background:#f7f0ff}
+  .achievement-share-art{width:62px;height:62px;display:grid;place-items:center;background:white;border-radius:9px;font-size:1.6rem;text-align:center}
+  .achievement-share-art img{display:block;width:100%;height:100%;object-fit:contain}
+  .achievement-share-art[data-art-state="error"]{font-size:.6rem;color:var(--muted)}
+  .achievement-share-card strong,.achievement-share-card span{display:block;overflow-wrap:anywhere}
+  .achievement-share-card span,.achievement-share-hint,.achievement-share-status{color:var(--muted);font-size:.85rem}
+  .achievement-share label{display:block;font-weight:800}
+  .achievement-caption{display:block;width:100%;resize:vertical;margin-top:5px;padding:10px;border:1px solid #c6d7cc;border-radius:8px;font:inherit;font-size:1rem;line-height:1.5;color:var(--ink)}
+  .achievement-share p{margin:0}
+  .achievement-share-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .achievement-share-actions .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-align:center}
+  .achievement-share-status:empty{display:none}
+  .achievement-share-attachment{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+  .achievement-share-attachment .btn{min-height:44px}
+  @media(max-width:390px){.modal:has(.achievement-share){padding:16px}.achievement-share-actions .btn{flex:1 1 auto}.achievement-share{gap:10px}}
 .implementation-page{--lesson-accent:#00613b;--lesson-hero:#00683e;--lesson-soft:#c9f2d7;--lesson-line:#72bf90;--lesson-dark:#053927}
 .implementation-page[data-theme="ai"]{--lesson-accent:#632298;--lesson-hero:#68249e;--lesson-soft:#ead9fa;--lesson-line:#b994db;--lesson-dark:#321953}
 .schedule-activity-controls{--lesson-accent:#00613b;--lesson-soft:#c9f2d7;--lesson-dark:#053927;display:grid;grid-template-columns:repeat(2,minmax(0,150px));gap:8px;margin-top:7px}
@@ -1291,14 +1308,44 @@
     }catch(error){showToast(error.message||'Não foi possível baixar o certificado.');}
     finally{button.disabled=false;}
   }
-  function shareAchievement(award){
-    openModal('Compartilhar conquista','<label for="awardCaption">Legenda do post</label><textarea id="awardCaption" class="achievement-caption" rows="5"></textarea><div class="achievement-actions"><button type="button" class="btn btn-primary" id="copyAwardCaption">Copiar legenda</button><a class="btn btn-ghost" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener noreferrer">Abrir LinkedIn</a></div><p class="muted" id="awardCaptionStatus" role="status">Você pode editar a legenda e colá-la no seu post.</p>');
-    const caption=$('#awardCaption'),status=$('#awardCaptionStatus');
-    caption.value='Conquistei a medalha “'+award.title+'” no Uaulingo, na jornada da Escola Karen Abecia! 🏆';
-    $('#copyAwardCaption').addEventListener('click',async()=>{
-      try{await navigator.clipboard.writeText(caption.value);status.textContent='Legenda copiada.';}
-      catch{caption.focus();caption.select();status.textContent='Legenda selecionada. Use Ctrl+C para copiar.';}
+  const achievementShareDrafts=new Map();
+  function shareAchievement(award,trigger){
+    const id=String(award.id),implementation=modules[Number(award.implementation_number)-1]?.title||'';
+    const attachment=award.certificate_ready?
+      '<div class="achievement-share-attachment"><button class="btn btn-ghost btn-small" type="button" id="shareAwardPdf">Baixar PDF para anexar</button></div>':'';
+    openModal('Compartilhar no LinkedIn',[
+      '<div class="achievement-share">',
+      '<div class="achievement-share-card"><div class="achievement-share-art" aria-hidden="true" data-award-logo="'+esc(id)+'">🏆</div>',
+      '<div><strong>'+esc(award.title)+'</strong>'+(implementation?'<span>'+esc(implementation)+'</span>':'')+'</div></div>',
+      '<p class="achievement-share-hint" id="awardShareHint">Edite e copie a legenda. Depois, abra o LinkedIn e cole em uma nova publicação.</p>',
+      '<div><label for="awardCaption">Legenda do post</label><textarea id="awardCaption" class="achievement-caption" rows="5" maxlength="3000" aria-describedby="awardShareHint"></textarea></div>',
+      '<div class="achievement-share-actions"><button type="button" class="btn btn-primary" id="copyAwardCaption">Copiar legenda</button>',
+      '<a class="btn btn-ghost" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener noreferrer">Abrir LinkedIn ↗</a></div>',
+      '<p class="achievement-share-status" id="awardCaptionStatus" role="status"></p>',
+      attachment,'</div>'
+    ].join(''));
+    achievementPreviewTrigger=trigger;
+    const caption=$('#awardCaption'),status=$('#awardCaptionStatus'),copy=$('#copyAwardCaption');
+    const intro='Conquistei a medalha “'+award.title+'” no Uaulingo, da Escola Karen Abecia! 🏆';
+    const description=implementation?'\n\nConcluí a implementação '+implementation+' e coloquei o que aprendi em prática.':'';
+    caption.value=achievementShareDrafts.get(id)??intro+description+'\n\n#Uaulingo';
+    copy.disabled=!caption.value.trim();
+    caption.addEventListener('input',()=>{
+      achievementShareDrafts.set(id,caption.value);
+      copy.disabled=!caption.value.trim();
+      status.textContent='';
     });
+    copy.addEventListener('click',async()=>{
+      try{await navigator.clipboard.writeText(caption.value);status.textContent='Legenda copiada.';}
+      catch{
+        if(!caption.isConnected)return;
+        caption.focus();caption.select();
+        status.textContent='Legenda selecionada. Escolha Copiar no menu do seu dispositivo.';
+      }
+    });
+    const pdf=$('#shareAwardPdf');
+    pdf?.addEventListener('click',()=>downloadAchievement(award,pdf));
+    loadAchievementLogos($('#modalBody'),[award]);
   }
   $('#achievementGrid').addEventListener('click',event=>{
     if(event.target.closest('[data-award-retry-art]')){renderAchievements();return;}
@@ -1312,7 +1359,7 @@
     if(studentContext.preview)return;
     if(!award||!achievementEarned(award))return;
     if(button.dataset.awardDownload)downloadAchievement(award,button);
-    else shareAchievement(award);
+    else if(awardShare&&achievementReleased(award))shareAchievement(award,button);
   });
   function renderSupport() {
     if (!activeTicket && state.threads.length) activeTicket=state.threads[0].id;
@@ -1373,7 +1420,14 @@
     $('#modalScrim').classList.remove('show');
     if(achievementPreviewTrigger){
       $('#modalBody').replaceChildren();
-      if(achievementPreviewTrigger.isConnected)achievementPreviewTrigger.focus();
+      const trigger=achievementPreviewTrigger;
+      requestAnimationFrame(()=>{
+        if(trigger.isConnected){trigger.focus();return;}
+        if(trigger.dataset.awardShare){
+          const id=CSS.escape(trigger.dataset.awardShare);
+          document.querySelector('[data-award-share="'+id+'"]')?.focus();
+        }
+      });
       achievementPreviewTrigger=null;
     }
   }
