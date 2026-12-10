@@ -1294,18 +1294,23 @@
       grid.insertAdjacentHTML('afterbegin','<p class="achievement-art-notice">Algumas figurinhas não carregaram. <button type="button" class="btn btn-ghost btn-small" data-award-retry-art>Tentar novamente</button></p>');
     });
   }
+  async function renderAchievementCertificate(award){
+    const api=window.UauSupabase,generator=window.UauCertificate;
+    const file=await api.rpc('my_achievement_certificate',{p_achievement_id:award.id});
+    if(!file?.image_path||!generator)throw Error('O certificado ainda não está disponível.');
+    const backgroundBlob=await api.storageDownload(file.image_path),defaults=generator.defaults();
+    const canvas=document.createElement('canvas');
+    await generator.renderCustom(canvas,{backgroundBlob,name:{...defaults.name,...file.name_layout},date:{...defaults.date,...file.date_layout}},
+      file.student_name,achievementDate.format(new Date(file.released_at)));
+    return canvas;
+  }
+  const achievementCertificateName=award=>'certificado-'+String(award.id).replace(/[^a-z0-9-]/gi,'-');
   async function downloadAchievement(award,button){
     if(button.disabled)return;
     button.disabled=true;
     try{
-      const api=window.UauSupabase, generator=window.UauCertificate;
-      const file=await api.rpc('my_achievement_certificate',{p_achievement_id:award.id});
-      if(!file?.image_path||!generator)throw Error('O certificado ainda não está disponível.');
-      const backgroundBlob=await api.storageDownload(file.image_path),defaults=generator.defaults();
-      const canvas=document.createElement('canvas');
-      await generator.renderCustom(canvas,{backgroundBlob,name:{...defaults.name,...file.name_layout},date:{...defaults.date,...file.date_layout}},
-        file.student_name,achievementDate.format(new Date(file.released_at)));
-      generator.downloadPdf(canvas,'certificado-'+String(award.id).replace(/[^a-z0-9-]/gi,'-')+'.pdf');
+      const canvas=await renderAchievementCertificate(award);
+      window.UauCertificate.downloadPdf(canvas,achievementCertificateName(award)+'.pdf');
     }catch(error){showToast(error.message||'Não foi possível baixar o certificado.');}
     finally{button.disabled=false;}
   }
@@ -1331,14 +1336,9 @@
     const implementation=mod?.title?' de '+mod.title:'';
     return 'Na implementação'+implementation+' do Uaulingo, conquistei a medalha “'+award.title+'” e desenvolvi competências que já posso aplicar no trabalho. 🏆\n\nAprendi a '+skills+'. Isso me ajuda a '+benefit+'.\n\n@Karenabecia\n\n'+hashtags;
   }
-  async function achievementPng(path){
-    const blob=await window.UauSupabase.storageDownload(path);
-    if(blob.type==='image/png')return blob;
-    const bitmap=await createImageBitmap(blob);
-    const canvas=document.createElement('canvas');
-    canvas.width=bitmap.width;canvas.height=bitmap.height;
-    canvas.getContext('2d').drawImage(bitmap,0,0);bitmap.close();
-    return new Promise((resolve,reject)=>canvas.toBlob(png=>png?resolve(png):reject(Error('Não foi possível gerar a imagem.')),'image/png'));
+  async function achievementPng(award){
+    const canvas=await renderAchievementCertificate(award);
+    return new Promise((resolve,reject)=>canvas.toBlob(png=>png?resolve(png):reject(Error('Não foi possível gerar a imagem do certificado.')),'image/png'));
   }
   function shareAchievement(award,trigger){
     const id=String(award.id),mod=modules[Number(award.implementation_number)-1],implementation=mod?.title||'';
@@ -1350,10 +1350,10 @@
       '<p class="achievement-share-hint" id="awardShareHint">Edite e copie a legenda. Depois, abra o LinkedIn e cole em uma nova publicação.</p>',
       '<div><label for="awardCaption">Legenda do post</label><textarea id="awardCaption" class="achievement-caption" rows="5" maxlength="3000" aria-describedby="awardShareHint"></textarea></div>',
       '<div class="achievement-share-actions"><button type="button" class="btn btn-primary" id="copyAwardCaption">Copiar legenda</button>',
-      '<button class="btn btn-ghost" type="button" id="copyAwardImage"'+(award.logo_path?'':' disabled')+'>Copiar imagem PNG</button>',
+      '<button class="btn btn-ghost" type="button" id="copyAwardImage"'+(award.certificate_ready?'':' disabled')+'>Copiar certificado em PNG</button>',
       '<a class="btn btn-ghost" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener noreferrer">Abrir LinkedIn ↗</a>'+pdfButton+'</div>',
       '<p class="achievement-share-status" id="awardCaptionStatus" role="status"></p>',
-      '<div class="achievement-share-guide"><strong>Como criar o post</strong><ol><li>Edite e copie a legenda. No LinkedIn, selecione <strong>Iniciar publicação</strong> e cole o texto.</li><li>Digite <strong>@Karenabecia</strong> no editor e selecione o perfil nas sugestões para confirmar a marcação.</li><li>Cole a imagem da conquista ou use <strong>Adicionar mídia</strong> para enviar o PNG. Se preferir compartilhar o certificado, escolha <strong>Adicionar documento</strong> e envie o PDF.</li></ol><p>Compartilhar o que você aprendeu mostra à sua rede que você está investindo no seu desenvolvimento e sabe aplicar essas competências no trabalho.</p></div>',
+      '<div class="achievement-share-guide"><strong>Como criar o post</strong><ol><li>Edite e copie a legenda. No LinkedIn, selecione <strong>Iniciar publicação</strong> e cole o texto.</li><li>Digite <strong>@Karenabecia</strong> no editor e selecione o perfil nas sugestões para confirmar a marcação.</li><li>Cole a imagem do seu certificado ou use <strong>Adicionar mídia</strong> para enviar o PNG. Para compartilhar em PDF, escolha <strong>Adicionar documento</strong> e envie o arquivo.</li></ol><p>Compartilhar o que você aprendeu mostra à sua rede que você está investindo no seu desenvolvimento e sabe aplicar essas competências no trabalho.</p></div>',
       '</div>'
     ].join(''));
     achievementPreviewTrigger=trigger;
@@ -1376,7 +1376,7 @@
     const imageButton=$('#copyAwardImage');
     imageButton.addEventListener('click',async()=>{
       imageButton.disabled=true;
-      const png=achievementPng(award.logo_path);
+      const png=achievementPng(award);
       try{
         try{
           if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Cópia indisponível.');
@@ -1384,12 +1384,12 @@
           status.textContent='Imagem copiada.';
         }catch{
           const url=URL.createObjectURL(await png),link=document.createElement('a');
-          link.href=url;link.download='conquista-'+String(award.id).replace(/[^a-z0-9-]/gi,'-')+'.png';
+          link.href=url;link.download=achievementCertificateName(award)+'.png';
           document.body.append(link);link.click();link.remove();
           setTimeout(()=>URL.revokeObjectURL(url),30000);
-          status.textContent='Imagem baixada. Adicione o PNG à publicação no LinkedIn.';
+          status.textContent='Imagem baixada. Adicione o certificado em PNG à publicação no LinkedIn.';
         }
-      }catch{status.textContent='Não foi possível carregar a imagem. Tente novamente.';}
+      }catch(error){status.textContent=error.message||'Não foi possível copiar o certificado. Tente novamente.';}
       finally{imageButton.disabled=false;}
     });
     const pdf=$('#shareAwardPdf');
