@@ -44,6 +44,14 @@
     $('#adminGate').hidden = true;
     $('#adminShell').hidden = false;
     window.dispatchEvent(new Event('UauAdminAuthenticated'));
+    const studentId = new URLSearchParams(location.search).get('aluno');
+    if (studentId) {
+      if (!users.some(user => user.id === studentId)) {
+        toast('Aluno não encontrado.');
+      } else {
+        await showDetails(studentId).catch(() => toast('Não foi possível abrir os detalhes do aluno.'));
+      }
+    }
   }
 
   function toast(message) {

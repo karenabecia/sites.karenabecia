@@ -77,3 +77,20 @@
 #view-support .support-list .student-ticket-title{display:flex;align-items:center;gap:6px}
 #view-support .student-ticket-title>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #view-support .student-ticket-title .msn-unread-dot{flex:none}
+
+#view-support .student-support-disclosure {
+  margin: 0;
+  padding: 8px 12px;
+  color: #615672;
+  font-size: .75rem;
+  text-align: center;
+}
+.chat-panel .chat-header { flex-wrap: wrap; }
+.chat-panel .open-student-details {
+  margin-left: auto;
+  text-decoration: none;
+  text-align: center;
+}
+@media (max-width: 520px) {
+  .chat-panel .open-student-details { margin-left: 0; }
+}

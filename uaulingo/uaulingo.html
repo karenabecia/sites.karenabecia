@@ -8,7 +8,7 @@
   <title>Uaulingo · Excel + IA</title>
   <link rel="icon" type="image/png" href="uaulingo-favicon.png">
   <link rel="stylesheet" href="uaulingo-student-support.css">
-  <link rel="stylesheet" href="uaulingo-msn-support.css?v=9ef360c8d20a">
+  <link rel="stylesheet" href="uaulingo-msn-support.css?v=372bb342b54f">
   <link rel="stylesheet" href="uaulingo-tour-guide.css">
   <style>.whatsapp-group-intro .group-join-link{display:flex;width:max-content;max-width:100%;margin:18px auto 0;text-align:center}.whatsapp-group-intro .group-return-note{margin:18px 0 16px}.whatsapp-group-intro #confirmWhatsappGroup{margin-top:2px}.whatsapp-question{margin:16px 0}.whatsapp-question legend{font-weight:800;color:#123f31;line-height:1.4;margin-bottom:12px}.whatsapp-options{display:grid;gap:9px}.whatsapp-option{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid #d8e5dc;border-radius:10px;cursor:pointer}.whatsapp-option:has(input:checked){border-color:#158b63;background:#e8f8ed}.whatsapp-option input{accent-color:#168b63}.whatsapp-answer-error{margin:12px 0;color:#a12828;font-weight:700}.whatsapp-question-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}</style>
   <style>.uau-student-checking body{visibility:hidden}.uau-access-error{max-width:600px;margin:12vh auto;padding:24px;font:16px/1.5 Arial,sans-serif;color:#063d2e}.uau-access-error a{color:#6e24aa;font-weight:800}</style>
@@ -1323,6 +1323,7 @@
     tools:['definir o objetivo de uma ferramenta de IA, preparar instruções específicas e testar o resultado em casos práticos','criar soluções adaptadas à rotina e reaproveitar processos com consistência',['#FerramentasDeIA','#IAgenerativa']]
   };
   function achievementCaption(award,mod){
+    if(mod?.world==='etl'&&Number(award.implementation_number)===2)return "Concluí o treinamento de ETL (Extração, Transformação e Carregamento de Dados) e Modelagem de Dados da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: transformar dado bruto em informação confiável.\n\nNa prática, isso significa:\n✅ Preparar bases no Power Query, direto na fonte, sem depender de ajuste manual\n✅ Identificar e corrigir inconsistências antes que elas virem erro no relatório\n✅ Montar um modelo de dados com tabelas fato e dimensão — a base de qualquer análise que realmente sustenta decisão\n\nResultado direto: menos retrabalho, mais confiança para entregar um número e defender ele numa reunião.\n\n🏅 Essa conquista veio com a medalha \"Vale das Águas\"\n\n@Karenabecia\n\n#uaulingo #EfeitoUAU #Excel #AnáliseDeDados #PowerQuery #ModelagemDeDados";
     const theme=mod?.theme||'both';
     const themeTags=theme==='excel'?['#Excel','#AnáliseDeDados']:theme==='ai'?['#InteligênciaArtificial','#IAgenerativa']:['#Excel','#InteligênciaArtificial'];
     const [skills,benefit,tags]=achievementSkills[mod?.world]||['aplicar os conhecimentos da implementação a um problema prático','resolver problemas com mais autonomia e comunicar os resultados à equipe',[]];
@@ -1692,7 +1693,7 @@
 })();
 
 });</script>
-<link rel="stylesheet" href="uaulingo-lesson-summary.css"><script src="uaulingo-lesson-summary.js?v=3246286c0580"></script><script src="uaulingo-lesson-materials.js"></script><script src="uaulingo-supabase.js"></script><script src="uaulingo-certificate.js"></script><script src="uaulingo-student-gate.js?v=ac8c05da34ae"></script><script src="uaulingo-student-study.js"></script><script src="uaulingo-student-inbox.js?v=2ab6b48b46f0"></script><script src="uaulingo-student-notifications.js"></script><script src="uaulingo-student-support.js?v=2d05ed393c58"></script><script src="uaulingo-tour-guide-v4.js"></script>
+<link rel="stylesheet" href="uaulingo-lesson-summary.css"><script src="uaulingo-lesson-summary.js?v=3246286c0580"></script><script src="uaulingo-lesson-materials.js"></script><script src="uaulingo-supabase.js"></script><script src="uaulingo-certificate.js"></script><script src="uaulingo-student-gate.js?v=ac8c05da34ae"></script><script src="uaulingo-student-study.js"></script><script src="uaulingo-student-inbox.js?v=2ab6b48b46f0"></script><script src="uaulingo-student-notifications.js"></script><script src="uaulingo-student-support.js?v=4ae7c591f613"></script><script src="uaulingo-tour-guide-v4.js"></script>
 </head>
 <body>
   <div class="uau-map-loading-screen" role="status" aria-label="Carregando mapa"><div class="uau-map-loading-box"><div class="uau-map-loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="uau-map-loading-label">CARREGANDO SUA JORNADA</span></div></div>
