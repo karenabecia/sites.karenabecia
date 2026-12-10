@@ -162,8 +162,9 @@
   .achievement-share-actions{display:flex;flex-wrap:wrap;gap:8px}
   .achievement-share-actions .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-align:center}
   .achievement-share-status:empty{display:none}
-  .achievement-share-attachment{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
-  .achievement-share-attachment .btn{min-height:44px}
+  .achievement-share-guide{border-top:1px solid var(--line);padding-top:12px;font-size:.88rem}
+  .achievement-share-guide ol{margin:6px 0 10px;padding-left:20px}
+  .achievement-share-guide li+li{margin-top:4px}
   @media(max-width:390px){.modal:has(.achievement-share){padding:16px}.achievement-share-actions .btn{flex:1 1 auto}.achievement-share{gap:10px}}
 .implementation-page{--lesson-accent:#00613b;--lesson-hero:#00683e;--lesson-soft:#c9f2d7;--lesson-line:#72bf90;--lesson-dark:#053927}
 .implementation-page[data-theme="ai"]{--lesson-accent:#632298;--lesson-hero:#68249e;--lesson-soft:#ead9fa;--lesson-line:#b994db;--lesson-dark:#321953}
@@ -1309,10 +1310,38 @@
     finally{button.disabled=false;}
   }
   const achievementShareDrafts=new Map();
+  const achievementSkills={
+    etl:['preparar bases no Power Query, corrigir inconsistências e montar um modelo de dados com tabelas fato e dimensão','reduzir retrabalho e entregar análises com dados confiáveis',['#PowerQuery','#ModelagemDeDados']],
+    prompt:['escrever prompts com contexto, transformar instruções em etapas repetíveis e validar as respostas da IA','padronizar entregas e ganhar agilidade com critérios claros de revisão',['#EngenhariaDePrompt']],
+    dashboard:['selecionar indicadores, organizar visualizações e montar dashboards que respondem a perguntas de negócio','comunicar resultados com clareza e apoiar decisões mais rápidas',['#Dashboard','#VisualizaçãoDeDados']],
+    chatgpt:['formular pedidos claros ao ChatGPT, escolher recursos para cada tarefa e revisar as respostas geradas','acelerar tarefas sem perder o controle sobre a qualidade das entregas',['#ChatGPT','#IAgenerativa']],
+    analysis:['formular perguntas sobre bases de dados, explorar padrões com Excel e IA e verificar hipóteses com evidências','transformar dados em análises que sustentam decisões',['#AnáliseDeDados']],
+    claude:['organizar arquivos e projetos no Claude, estruturar instruções e conferir as análises geradas','resumir informações de várias fontes e entregar análises com mais consistência',['#Claude','#IAgenerativa']],
+    automation:['mapear rotinas de planilhas, automatizar tratamentos e conferir as atualizações','ganhar tempo em tarefas recorrentes e reduzir erros manuais',['#Excel','#Automação']],
+    systems:['traduzir necessidades em requisitos, planejar etapas de um sistema e testar uma solução com apoio de IA','prototipar mais rápido e validar a solução antes de investir na implementação',['#Prototipagem','#IAgenerativa']],
+    workflow:['mapear tarefas, organizar fluxos e automatizar etapas manuais com pontos de revisão','diminuir o retrabalho e tornar as entregas mais previsíveis',['#Automação','#Produtividade']],
+    tools:['definir o objetivo de uma ferramenta de IA, preparar instruções específicas e testar o resultado em casos práticos','criar soluções adaptadas à rotina e reaproveitar processos com consistência',['#FerramentasDeIA','#IAgenerativa']]
+  };
+  function achievementCaption(award,mod){
+    const theme=mod?.theme||'both';
+    const themeTags=theme==='excel'?['#Excel','#AnáliseDeDados']:theme==='ai'?['#InteligênciaArtificial','#IAgenerativa']:['#Excel','#InteligênciaArtificial'];
+    const [skills,benefit,tags]=achievementSkills[mod?.world]||['aplicar os conhecimentos da implementação a um problema prático','resolver problemas com mais autonomia e comunicar os resultados à equipe',[]];
+    const hashtags=[...new Set(['#uaulingo','#EfeitoUAU',...themeTags,...tags])].join(' ');
+    const implementation=mod?.title?' de '+mod.title:'';
+    return 'Na implementação'+implementation+' do Uaulingo, conquistei a medalha “'+award.title+'” e desenvolvi competências que já posso aplicar no trabalho. 🏆\n\nAprendi a '+skills+'. Isso me ajuda a '+benefit+'.\n\n@Karenabecia\n\n'+hashtags;
+  }
+  async function achievementPng(path){
+    const blob=await window.UauSupabase.storageDownload(path);
+    if(blob.type==='image/png')return blob;
+    const bitmap=await createImageBitmap(blob);
+    const canvas=document.createElement('canvas');
+    canvas.width=bitmap.width;canvas.height=bitmap.height;
+    canvas.getContext('2d').drawImage(bitmap,0,0);bitmap.close();
+    return new Promise((resolve,reject)=>canvas.toBlob(png=>png?resolve(png):reject(Error('Não foi possível gerar a imagem.')),'image/png'));
+  }
   function shareAchievement(award,trigger){
-    const id=String(award.id),implementation=modules[Number(award.implementation_number)-1]?.title||'';
-    const attachment=award.certificate_ready?
-      '<div class="achievement-share-attachment"><button class="btn btn-ghost btn-small" type="button" id="shareAwardPdf">Baixar PDF para anexar</button></div>':'';
+    const id=String(award.id),mod=modules[Number(award.implementation_number)-1],implementation=mod?.title||'';
+    const pdfButton=award.certificate_ready?'<button class="btn btn-ghost" type="button" id="shareAwardPdf">Baixar PDF</button>':'';
     openModal('Compartilhar no LinkedIn',[
       '<div class="achievement-share">',
       '<div class="achievement-share-card"><div class="achievement-share-art" aria-hidden="true" data-award-logo="'+esc(id)+'">🏆</div>',
@@ -1320,15 +1349,15 @@
       '<p class="achievement-share-hint" id="awardShareHint">Edite e copie a legenda. Depois, abra o LinkedIn e cole em uma nova publicação.</p>',
       '<div><label for="awardCaption">Legenda do post</label><textarea id="awardCaption" class="achievement-caption" rows="5" maxlength="3000" aria-describedby="awardShareHint"></textarea></div>',
       '<div class="achievement-share-actions"><button type="button" class="btn btn-primary" id="copyAwardCaption">Copiar legenda</button>',
-      '<a class="btn btn-ghost" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener noreferrer">Abrir LinkedIn ↗</a></div>',
+      '<button class="btn btn-ghost" type="button" id="copyAwardImage"'+(award.logo_path?'':' disabled')+'>Copiar imagem PNG</button>',
+      '<a class="btn btn-ghost" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener noreferrer">Abrir LinkedIn ↗</a>'+pdfButton+'</div>',
       '<p class="achievement-share-status" id="awardCaptionStatus" role="status"></p>',
-      attachment,'</div>'
+      '<div class="achievement-share-guide"><strong>Como criar o post</strong><ol><li>Edite e copie a legenda. No LinkedIn, selecione <strong>Iniciar publicação</strong> e cole o texto.</li><li>Digite <strong>@Karenabecia</strong> no editor e selecione o perfil nas sugestões para confirmar a marcação.</li><li>Cole a imagem da conquista ou use <strong>Adicionar mídia</strong> para enviar o PNG. Se preferir compartilhar o certificado, escolha <strong>Adicionar documento</strong> e envie o PDF.</li></ol><p>Compartilhar o que você aprendeu mostra à sua rede que você está investindo no seu desenvolvimento e sabe aplicar essas competências no trabalho.</p></div>',
+      '</div>'
     ].join(''));
     achievementPreviewTrigger=trigger;
     const caption=$('#awardCaption'),status=$('#awardCaptionStatus'),copy=$('#copyAwardCaption');
-    const intro='Conquistei a medalha “'+award.title+'” no Uaulingo, da Escola Karen Abecia! 🏆';
-    const description=implementation?'\n\nConcluí a implementação '+implementation+' e coloquei o que aprendi em prática.':'';
-    caption.value=achievementShareDrafts.get(id)??intro+description+'\n\n#Uaulingo';
+    caption.value=achievementShareDrafts.get(id)??achievementCaption(award,mod);
     copy.disabled=!caption.value.trim();
     caption.addEventListener('input',()=>{
       achievementShareDrafts.set(id,caption.value);
@@ -1342,6 +1371,25 @@
         caption.focus();caption.select();
         status.textContent='Legenda selecionada. Escolha Copiar no menu do seu dispositivo.';
       }
+    });
+    const imageButton=$('#copyAwardImage');
+    imageButton.addEventListener('click',async()=>{
+      imageButton.disabled=true;
+      const png=achievementPng(award.logo_path);
+      try{
+        try{
+          if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Cópia indisponível.');
+          await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+          status.textContent='Imagem copiada.';
+        }catch{
+          const url=URL.createObjectURL(await png),link=document.createElement('a');
+          link.href=url;link.download='conquista-'+String(award.id).replace(/[^a-z0-9-]/gi,'-')+'.png';
+          document.body.append(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),30000);
+          status.textContent='Imagem baixada. Adicione o PNG à publicação no LinkedIn.';
+        }
+      }catch{status.textContent='Não foi possível carregar a imagem. Tente novamente.';}
+      finally{imageButton.disabled=false;}
     });
     const pdf=$('#shareAwardPdf');
     pdf?.addEventListener('click',()=>downloadAchievement(award,pdf));
@@ -1623,7 +1671,10 @@
     if(levelLocked(index))showToast(lessonLockedMessage(index));
     else{
       if(index===0)openIntroStep('challenge');
-      else if(quizNotice&&activityAvailable(index,'quiz'))openQuiz(index);
+      else if(entry.get('atividade')==='quiz'||quizNotice){
+        if(activityAvailable(index,'quiz'))openQuiz(index);
+        else{openLesson(index);showToast('O quiz ainda não está disponível. Confira a liberação nos detalhes da implementação.');}
+      }
       else openLesson(index,materialsLevel===String(requestedLevel));
       const notice=quizNotice||classNotice;
       if(!studentContext.preview&&/^[0-9a-f-]{36}$/i.test(notice||'')){

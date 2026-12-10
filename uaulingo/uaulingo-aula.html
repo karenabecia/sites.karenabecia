@@ -14,6 +14,12 @@
     main{max-width:1500px;padding:32px clamp(22px,4vw,68px) 85px;margin:auto}.eyebrow{font:900 .72rem monospace;letter-spacing:.15em;color:var(--green)}h1,h2{font-family:'Space Grotesk','DM Sans',sans-serif;letter-spacing:-.045em}h1{font-size:clamp(2rem,4vw,3.5rem);line-height:1.1;margin:10px 0 8px}h2{font-size:1.35rem;margin:0 0 14px}.lede{color:var(--muted);margin:0 0 30px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(20px,3vw,32px);margin-top:19px;box-shadow:0 17px 40px #1f4a300c}.video{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#140c28;display:block}.summary{white-space:pre-line;line-height:1.7;margin:0}.resource-list{display:grid;gap:10px}.resource{display:flex;align-items:center;justify-content:space-between;gap:15px;border:1px solid #d5e7d7;border-radius:10px;padding:14px 16px;font-weight:800;color:var(--green-dark)}.resource:hover{background:#e9f8ed}.pill{display:inline-block;color:var(--purple);background:#eee9ff;border:1px solid #d9bafb;border-radius:999px;padding:5px 10px;font-size:.76rem;font-weight:900}.status{padding:22px;border-radius:12px;background:#f2e8ff;color:#452075;font-weight:800}.hidden{display:none!important}
     @media(max-width:850px){.layout{display:block}.sidebar{display:none}.topbar{height:60px;padding:0 18px}.mobile-brand{display:block}.mobile-brand img{display:block;width:95px;image-rendering:pixelated}.top-left strong{display:none}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:10;background:white;border-top:1px solid var(--line);justify-content:space-between;padding:7px 5px max(7px,env(safe-area-inset-bottom))}.mobile-nav a{display:grid;justify-items:center;gap:2px;min-width:0;flex:1;padding:5px 1px;color:#738278;font-size:.55rem;font-weight:800}.mobile-nav a span{font-size:1.05rem;font-family:monospace}.mobile-nav a.active{color:var(--green)}main{padding:22px 18px 100px}}
     @media(max-width:650px){.top-chip.division{display:none}.top-stats{gap:6px}.top-message,.notice-bell,.tour-help{width:34px;height:34px}.avatar{width:33px;height:33px}.top-chip{padding:6px 8px;font-size:.68rem}}
+    .recording-next{width:min(460px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:24px;border:1px solid #d9bafb;border-radius:16px;color:var(--ink);box-shadow:0 14px 48px #22133c40}
+    .recording-next::backdrop{background:#160b2f80}
+    .recording-next p{margin:0 0 18px}
+    .recording-next menu{margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+    .recording-next .resource{min-height:44px;padding:8px 13px;background:#fff}
+    .recording-next a.resource{background:#087548;color:#fff;border-color:#087548}
     .attendance-open{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#ecf9ef;border-color:#a5d8b3}
     .attendance-open h2{margin:0 0 3px;color:#07593d}
     .attendance-open p{margin:0;color:#36594a}
@@ -33,6 +39,11 @@
     </div>
   </div>
   <nav class="mobile-nav" aria-label="Menu móvel"><a class="active" href="uaulingo.html?view=map&retomar=1"><span>▧</span>Mapa</a><a href="uaulingo.html?view=schedule"><span>▤</span>Agenda</a><a href="uaulingo.html?view=study"><span>▦</span>Trilha</a><a href="uaulingo.html?view=challenge"><span>◆</span>Desafio</a><a href="uaulingo.html?view=ranking"><span>▥</span>Ranking</a><a href="uaulingo.html?view=achievements"><span>✦</span>Medalhas</a><a href="uaulingo.html?view=support"><span>▦</span>VIP</a></nav>
+  <dialog class="recording-next" id="recordingNext" aria-labelledby="recordingNextTitle" aria-describedby="recordingNextInfo">
+    <h2 id="recordingNextTitle">Aula concluída!</h2>
+    <p id="recordingNextInfo"></p>
+    <menu><a class="resource" id="recordingNextLink" hidden></a><form method="dialog"><button type="submit" class="resource">Fechar</button></form></menu>
+  </dialog>
   <script>
     (async()=>{
       const api=window.UauSupabase,$=id=>document.getElementById(id);
@@ -107,12 +118,46 @@
                   : 'Depois de assistir, confirme a conclusão para avançar na conquista e receber '+Number(result.xp)+' XP.';
               }
             };
+            const showNextLesson=async()=>{
+              const dialog=$('recordingNext'),info=$('recordingNextInfo'),link=$('recordingNextLink');
+              link.hidden=true;
+              for(let index=lessonNumber;index<implementation.lessons.length;index++){
+                const next=implementation.lessons[index];
+                if(!next)continue;
+                const current=await api.rpc('uaulingo_recording_status',{...data,p_lesson_index:index}).catch(()=>null);
+                if(['live','manual','recorded'].includes(current?.status))continue;
+                const label='Aula '+(index+1)+(next.title?' · '+next.title:'');
+                const released=Date.parse(next.content_released_at)<=Date.now()&&(videoUrl(next.video_embed_url)||https(next.recording_url));
+                if(released){
+                  info.textContent=label;
+                  link.href='uaulingo-aula.html?implementacao='+number+'&aula='+(index+1);
+                  link.textContent='Assistir próxima aula';
+                  link.hidden=false;
+                }else{
+                  const scheduled=new Date(next.scheduled_at||next.scheduled_date||NaN);
+                  const timeZone=next.scheduled_at?'America/Sao_Paulo':'UTC';
+                  const date=Number.isNaN(scheduled.getTime())?'':new Intl.DateTimeFormat('pt-BR',{timeZone,dateStyle:'long',...(next.scheduled_at?{timeStyle:'short'}:{})}).format(scheduled);
+                  info.textContent=label+(date?(scheduled>Date.now()?' acontece em ':' aconteceu em ')+date+'.':' ainda está sem data definida.')+' A gravação ainda não está disponível.';
+                }
+                dialog.showModal();
+                return;
+              }
+              if(number===1)return;
+              info.textContent='Continue para o quiz da implementação.';
+              link.href='uaulingo.html?nivel='+number+'&atividade=quiz';
+              link.textContent='Responder o quiz';
+              link.hidden=false;
+              dialog.showModal();
+            };
             api.rpc('uaulingo_recording_status',data).then(renderRecording).catch(()=>{});
             button.onclick=async()=>{
               button.disabled=true;
               try{
+                const current=await api.rpc('uaulingo_recording_status',data);
+                if(current.status!=='available'){renderRecording(current);return;}
                 const result=await api.rpc('uaulingo_complete_recording',data);
                 renderRecording(result,result.xp_earned);
+                if(result.status==='recorded')void showNextLesson().catch(()=>{});
                 const ledger=await api.table('uaulingo_xp_ledger','?select=xp&student_id=eq.'+encodeURIComponent(student.id));
                 $('topXP').textContent=ledger.reduce((sum,row)=>sum+Number(row.xp||0),0);
               }catch(error){if(!button.hidden)return void(status.textContent=error.message||'Não foi possível concluir a aula. Tente novamente.');}
