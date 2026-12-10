@@ -1310,26 +1310,175 @@
     finally{button.disabled=false;}
   }
   const achievementShareDrafts=new Map();
-  const achievementSkills={
-    etl:['preparar bases no Power Query, corrigir inconsistências e montar um modelo de dados com tabelas fato e dimensão','reduzir retrabalho e entregar análises com dados confiáveis',['#PowerQuery','#ModelagemDeDados']],
-    prompt:['escrever prompts com contexto, transformar instruções em etapas repetíveis e validar as respostas da IA','padronizar entregas e ganhar agilidade com critérios claros de revisão',['#EngenhariaDePrompt']],
-    dashboard:['selecionar indicadores, organizar visualizações e montar dashboards que respondem a perguntas de negócio','comunicar resultados com clareza e apoiar decisões mais rápidas',['#Dashboard','#VisualizaçãoDeDados']],
-    chatgpt:['formular pedidos claros ao ChatGPT, escolher recursos para cada tarefa e revisar as respostas geradas','acelerar tarefas sem perder o controle sobre a qualidade das entregas',['#ChatGPT','#IAgenerativa']],
-    analysis:['formular perguntas sobre bases de dados, explorar padrões com Excel e IA e verificar hipóteses com evidências','transformar dados em análises que sustentam decisões',['#AnáliseDeDados']],
-    claude:['organizar arquivos e projetos no Claude, estruturar instruções e conferir as análises geradas','resumir informações de várias fontes e entregar análises com mais consistência',['#Claude','#IAgenerativa']],
-    automation:['mapear rotinas de planilhas, automatizar tratamentos e conferir as atualizações','ganhar tempo em tarefas recorrentes e reduzir erros manuais',['#Excel','#Automação']],
-    systems:['traduzir necessidades em requisitos, planejar etapas de um sistema e testar uma solução com apoio de IA','prototipar mais rápido e validar a solução antes de investir na implementação',['#Prototipagem','#IAgenerativa']],
-    workflow:['mapear tarefas, organizar fluxos e automatizar etapas manuais com pontos de revisão','diminuir o retrabalho e tornar as entregas mais previsíveis',['#Automação','#Produtividade']],
-    tools:['definir o objetivo de uma ferramenta de IA, preparar instruções específicas e testar o resultado em casos práticos','criar soluções adaptadas à rotina e reaproveitar processos com consistência',['#FerramentasDeIA','#IAgenerativa']]
-  };
+  const achievementCaptions=new Map([
+    ["Vale das Águas", [
+      "Concluí o treinamento de ETL (Extração, Transformação e Carregamento de Dados) e Modelagem de Dados da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: transformar dado bruto em informação confiável.",
+      "",
+      "Na prática, isso significa:",
+      "✅ Preparar bases no Power Query, direto na fonte, sem depender de ajuste manual",
+      "✅ Identificar e corrigir inconsistências antes que elas virem erro no relatório",
+      "✅ Montar um modelo de dados com tabelas fato e dimensão — a base de qualquer análise que realmente sustenta decisão",
+      "",
+      "Resultado direto: menos retrabalho, mais confiança para entregar um número e defender ele numa reunião.",
+      "",
+      "🏅 Essa conquista veio com a medalha \"Vale das Águas\"",
+      "",
+      "@Karenabecia",
+      "",
+      "#uaulingo #EfeitoUAU #Excel #AnáliseDeDados #PowerQuery #ModelagemDeDados"
+    ].join("\n")],
+    ["Bosque dos Prompts", [
+      "Concluí o treinamento de Prompt e Processo da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: transformar um pedido solto pra IA em um processo que se repete com o mesmo padrão de resultado toda vez.",
+      "",
+      "Na prática, isso significa:",
+      "✅ Escrever um prompt claro e estruturado, sem depender de tentativa e erro",
+      "✅ Transformar esse prompt em processo repetível, não em algo que preciso reinventar toda vez",
+      "✅ Identificar quando um prompt precisa de ajuste antes de virar rotina",
+      "",
+      "Resultado direto: menos tempo testando, mais previsibilidade no resultado que a IA entrega.",
+      "",
+      "🏅 Essa conquista veio com a medalha \"Bosque dos Prompts\"",
+      "",
+      "@Karenabecia",
+      "",
+      "#uaulingo #EfeitoUAU #IA #PromptEngineering #ProcessosComIA"
+    ].join("\n")],
+    ["Cidade dos Gráficos", [
+      "Concluí o treinamento de Dashboards da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: transformar planilha crua em painel que qualquer pessoa entende em segundos.",
+      "",
+      "Na prática, isso significa:",
+      "✅ Escolher o gráfico certo pra cada tipo de informação",
+      "✅ Montar indicadores que respondem a pergunta de gestão antes mesmo de alguém perguntar",
+      "✅ Organizar o layout pra quem olha entender rápido, sem precisar me chamar pra explicar",
+      "",
+      "Resultado direto: apresentação mais clara e decisão mais rápida pra quem recebe o número.",
+      "",
+      "🏅 Essa conquista veio com a medalha \"Cidade dos Gráficos\"",
+      "",
+      "@Karenabecia",
+      "",
+      "#uaulingo #EfeitoUAU #Excel #Dashboard #AnáliseDeDados"
+    ].join("\n")],
+    ["Planalto do Oráculo", [
+      "Concluí o treinamento sobre IA Generativa da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: usar ChatGPT sabendo onde ele realmente ajuda e onde exige cuidado.",
+      "",
+      "Na prática, isso significa:",
+      "✅ Entender como a IA chega numa resposta (e por que ela pode errar)",
+      "✅ Fazer perguntas melhores pra receber respostas melhores",
+      "✅ Reconhecer quando uma resposta precisa ser checada antes de usar",
+      "",
+      "Resultado direto: uso IA com mais segurança no trabalho, sem repassar erro adiante.",
+      "",
+      "🏅 Essa conquista veio com a medalha \"Planalto do Oráculo\"",
+      "",
+      "@Karenabecia",
+      "",
+      "#uaulingo #EfeitoUAU #ChatGPT #IA #InteligenciaArtificial"
+    ].join("\n")],
+    ["Mina das Perguntas", [
+      "Concluí o treinamento de Dados + IA da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: fazer meus próprios dados responderem a pergunta antes que alguém precise perguntar.",
+      "",
+      "Na prática, isso significa:",
+      "✅ Extrair informação direto da base, sem rodeio",
+      "✅ Usar IA pra traduzir uma pergunta de negócio em resposta concreta",
+      "✅ Cruzar Excel e IA pra chegar na resposta mais rápido do que faria sozinha",
+      "",
+      "Resultado direto: menos tempo procurando informação, mais tempo decidindo com ela.",
+      "",
+      "🏅 Essa conquista veio com a medalha \"Mina das Perguntas\"",
+      "",
+      "@Karenabecia",
+      "",
+      "#uaulingo #EfeitoUAU #Excel #IA #AnáliseDeDados"
+    ].join("\n")],
+    ["Vila do Work", [
+      "Concluí o treinamento de Claude da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: organizar meu trabalho dentro da própria IA, em vez de ficar trocando de ferramenta.",
+      "",
+      "Na prática, isso significa:",
+      "✅ Organizar tarefas em Projetos dentro do Claude",
+      "✅ Usar Skills pra automatizar o que se repete",
+      "✅ Criar Artifacts — documento, página, planilha — direto na conversa, sem sair do fluxo",
+      "",
+      "Resultado direto: menos tempo trocando de aba, mais trabalho resolvido num único lugar.",
+      "",
+      "🏅 Essa conquista veio com a medalha \"Vila do Work\"",
+      "",
+      "@Karenabecia",
+      "",
+      "#uaulingo #EfeitoUAU #Claude #IA #ProdutividadeComIA"
+    ].join("\n")],
+    ["Usina da Automação", [
+      "Concluí o treinamento de Automação do Excel da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: fazer o Excel e a IA trabalharem juntos no que era repetitivo.",
+      "",
+      "Na prática, isso significa:",
+      "✅ Criar macros pra tarefa que eu fazia manual toda semana",
+      "✅ Usar Excel e IA juntos pra automatizar o trabalho repetitivo de verdade",
+      "✅ Identificar o que vale a pena automatizar (e o que não vale)",
+      "",
+      "Resultado direto: tarefa que levava horas agora roda com um clique.",
+      "",
+      "🏅 Essa conquista veio com a medalha \"Usina da Automação\"",
+      "",
+      "@Karenabecia",
+      "",
+      "#uaulingo #EfeitoUAU #Excel #Automação #IA"
+    ].join("\n")],
+    ["Matrix dos Dados", [
+      "Concluí o treinamento de Sistemas com IA da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: construir uma solução completa, não só um pedaço dela.",
+      "",
+      "Na prática, isso significa:",
+      "✅ Pensar um sistema em camadas — tela, lógica e banco de dados",
+      "✅ Usar IA pra construir a solução inteira, do início ao fim",
+      "✅ Estruturar a informação de um jeito que aguenta o sistema crescer",
+      "",
+      "Resultado direto: consigo pensar e entregar uma solução completa, não só partes soltas.",
+      "",
+      "🏅 Essa conquista veio com a medalha \"Matrix dos Dados\"",
+      "",
+      "@Karenabecia",
+      "",
+      "#uaulingo #EfeitoUAU #IA #DesenvolvimentoComIA #SistemasDeDados"
+    ].join("\n")],
+    ["Fábrica dos Robôs", [
+      "Concluí o treinamento de Automação de Rotina da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: tirar tarefa repetitiva da minha mão e deixar ela rodando sozinha.",
+      "",
+      "Na prática, isso significa:",
+      "✅ Automatizar tarefa do dia a dia — e-mail, relatório, agenda",
+      "✅ Usar IA pra tocar rotina sozinha enquanto eu foco no que exige decisão",
+      "✅ Medir o tempo que a automação realmente economiza",
+      "",
+      "Resultado direto: rotina que antes tomava o dia inteiro agora roda sem mim.",
+      "",
+      "🏅 Essa conquista veio com a medalha \"Fábrica dos Robôs\"",
+      "",
+      "@Karenabecia",
+      "",
+      "#uaulingo #EfeitoUAU #Automação #IA #ProdutividadeComIA"
+    ].join("\n")],
+    ["Forja das Rotinas", [
+      "Concluí o treinamento de Ferramentas Personalizadas de IA da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: criar minha própria ferramenta de IA em vez de usar um modelo genérico.",
+      "",
+      "Na prática, isso significa:",
+      "✅ Criar uma ferramenta de IA feita sob medida pro meu fluxo de trabalho",
+      "✅ Configurar ela pra seguir exatamente o padrão que eu preciso",
+      "✅ Transformar uma tarefa recorrente numa rotina pronta, que já sai no formato certo",
+      "",
+      "Resultado direto: ferramenta própria, sob medida pra minha rotina — não um modelo genérico que serve pra todo mundo.",
+      "",
+      "🏅 Essa conquista veio com a medalha \"Forja das Rotinas\"",
+      "",
+      "@Karenabecia",
+      "",
+      "#uaulingo #EfeitoUAU #IA #AutomaçãoComIA #FerramentasPersonalizadas"
+    ].join("\n")]
+  ]);
   function achievementCaption(award,mod){
-    if(mod?.world==='etl'&&Number(award.implementation_number)===2)return "Concluí o treinamento de ETL (Extração, Transformação e Carregamento de Dados) e Modelagem de Dados da Escola Karen Abecia, e saio de lá com uma competência que já consigo aplicar direto no trabalho: transformar dado bruto em informação confiável.\n\nNa prática, isso significa:\n✅ Preparar bases no Power Query, direto na fonte, sem depender de ajuste manual\n✅ Identificar e corrigir inconsistências antes que elas virem erro no relatório\n✅ Montar um modelo de dados com tabelas fato e dimensão — a base de qualquer análise que realmente sustenta decisão\n\nResultado direto: menos retrabalho, mais confiança para entregar um número e defender ele numa reunião.\n\n🏅 Essa conquista veio com a medalha \"Vale das Águas\"\n\n@Karenabecia\n\n#uaulingo #EfeitoUAU #Excel #AnáliseDeDados #PowerQuery #ModelagemDeDados";
+    const caption=achievementCaptions.get(award.title?.trim().normalize());
+    if(caption)return caption;
     const theme=mod?.theme||'both';
-    const themeTags=theme==='excel'?['#Excel','#AnáliseDeDados']:theme==='ai'?['#InteligênciaArtificial','#IAgenerativa']:['#Excel','#InteligênciaArtificial'];
-    const [skills,benefit,tags]=achievementSkills[mod?.world]||['aplicar os conhecimentos da implementação a um problema prático','resolver problemas com mais autonomia e comunicar os resultados à equipe',[]];
-    const hashtags=[...new Set(['#uaulingo','#EfeitoUAU',...themeTags,...tags])].join(' ');
+    const tags=theme==='excel'?'#Excel #AnáliseDeDados':theme==='ai'?'#InteligênciaArtificial #IAgenerativa':'#Excel #InteligênciaArtificial';
     const implementation=mod?.title?' de '+mod.title:'';
-    return 'Na implementação'+implementation+' do Uaulingo, conquistei a medalha “'+award.title+'” e desenvolvi competências que já posso aplicar no trabalho. 🏆\n\nAprendi a '+skills+'. Isso me ajuda a '+benefit+'.\n\n@Karenabecia\n\n'+hashtags;
+    return 'Na implementação'+implementation+' do Uaulingo, conquistei a medalha “'+award.title+'” e desenvolvi competências que já posso aplicar no trabalho. 🏆\n\n@Karenabecia\n\n#uaulingo #EfeitoUAU '+tags;
   }
   function shareAchievement(award,trigger){
     const id=String(award.id),mod=modules[Number(award.implementation_number)-1],implementation=mod?.title||'';
