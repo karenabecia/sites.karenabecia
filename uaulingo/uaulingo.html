@@ -157,6 +157,9 @@
   .achievement-share-card strong,.achievement-share-card span{display:block;overflow-wrap:anywhere}
   .achievement-share-card span,.achievement-share-hint,.achievement-share-status{color:var(--muted);font-size:.85rem}
   .achievement-share label{display:block;font-weight:800}
+  .term-reminder[hidden]{display:none}
+  .term-reminder{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:18px;padding:10px 14px;border:1px solid #dabcec;border-radius:10px;background:#f7f0ff}
+  .term-reminder p{margin:0;color:var(--ink);font-weight:700}
   .achievement-caption{display:block;width:100%;resize:vertical;margin-top:5px;padding:10px;border:1px solid #c6d7cc;border-radius:8px;font:inherit;font-size:1rem;line-height:1.5;color:var(--ink)}
   .achievement-share p{margin:0}
   .achievement-share-actions{display:flex;flex-wrap:wrap;gap:8px}
@@ -429,6 +432,9 @@
     const configured=mod[kind==='quiz'?'exercise':'challenge']?.opens_at;
     const configuredAt=configured?new Date(configured):classAt;
     return Date.now()>=Math.max(classAt.getTime(),configuredAt.getTime());
+  }
+  function renderTermReminder(){
+    $('#termReminder').hidden=studentContext.preview||stepComplete(0,'terms');
   }
   function termAcceptanceDate(){const value=studentContext.preview?localStorage.getItem('uaulingo-demo-terms-2026-11-10'):studentContext.termAcceptedAt;const date=new Date(value);return value&&value!=='1'&&!Number.isNaN(date.getTime())?date.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';}
   function resumePoint(){
@@ -1586,6 +1592,7 @@
   }
   function openModal(title,body) {const scrim=$('#modalScrim');if(scrim.parentElement!==document.body)document.body.appendChild(scrim);$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;scrim.classList.add('show');$('#closeModal').focus();}
   function closeModal(){
+    const wasOpen=$('#modalScrim').classList.contains('show');
     $('#modalScrim').classList.remove('show');
     if(achievementPreviewTrigger){
       $('#modalBody').replaceChildren();
@@ -1599,6 +1606,7 @@
       });
       achievementPreviewTrigger=null;
     }
+    if(wasOpen)window.dispatchEvent(new Event('uaulingo:modal-closed'));
   }
   function startNext() {
     const point=resumePoint();
@@ -1619,7 +1627,7 @@
         studentContext.termAccepted=true;
         studentContext.termAcceptedAt=acceptedAt;
       }
-      refreshMap();renderStudentNotices();closeModal();showToast('Aceite do termo registrado.');
+      renderTermReminder();refreshMap();renderStudentNotices();closeModal();showToast('Aceite do termo registrado.');
     }catch(error){button.disabled=!$('#termsConfirm')?.checked;button.textContent='Tentar registrar novamente';showToast('Não foi possível registrar o aceite. Tente novamente.');console.error('Falha no aceite do termo:',error)}
   }
   document.addEventListener('click',event=>{
@@ -1721,7 +1729,10 @@
         JSON.stringify(activeImplementation(studentContext.implementations))!==JSON.stringify(activeImplementation(implementations));
       studentContext.ledger=ledger;studentContext.xp=nextXP;studentContext.league=league;studentContext.ranking=league.rows||[];studentContext.implementations=implementations;
       if(students[0]?.division)studentContext.student.division=students[0].division;
-      studentContext.termAccepted=!!terms?.length;studentContext.termAcceptedAt=terms?.[0]?.accepted_at||null;
+      studentContext.termAccepted=!!terms?.length||studentContext.termAccepted;
+      studentContext.termAcceptedAt=terms?.[0]?.accepted_at||studentContext.termAcceptedAt;
+      renderTermReminder();
+      if(studentContext.termAccepted&&$('#modalScrim.show #termsConfirm'))closeModal();
       state.xp=nextXP;
       state.lessons=state.lessons.filter(index=>index!==0);state.quizzes=state.quizzes.filter(index=>index!==0);state.challenges=state.challenges.filter(index=>index!==0);
       if(ledger.some(item=>item.reason==='Tutorial concluído'))state.lessons.push(0);
@@ -1777,43 +1788,52 @@
     resumingMapFromLink=false;
     requestAnimationFrame(()=>{if(currentView==='map'){centerMapOnResume();showClassDayPopup();}});
   });
-  renderRanking();window.UauMapLoading?.finish();
-  const entry=new URLSearchParams(location.search),entryView=entry.get('view')||(authenticatedAchievementPreview?'achievements':null);
-  if(['map','schedule','study','ranking','achievements','support'].includes(entryView)){
-    view(entryView);
-    if(entryView==='support'&&entry.get('ticket'))window.UauSupport.open(entry.get('ticket')).catch(()=>{});
-    if(entryView==='support'&&entry.get('notice'))setTimeout(async()=>{if(currentView!=='support')return;try{const box=await window.UauStudentInbox.load();await window.UauStudentInbox.markRead(box,entry.get('notice'));renderStudentNotices()}catch{}},10000);
-  }
-  const materialsLevel=entry.get('materiais');
-  const requestedLevel=Number(entry.get('nivel')||materialsLevel);
-  const classNotice=entry.get('aviso-aula'),quizNotice=entry.get('aviso-quiz');
-  if(Number.isInteger(requestedLevel)&&requestedLevel>=1&&requestedLevel<=modules.length){
-    const index=requestedLevel-1;
-    if(levelLocked(index))showToast(lessonLockedMessage(index));
-    else{
-      if(index===0)openIntroStep('challenge');
-      else if(entry.get('atividade')==='quiz'||quizNotice){
-        if(activityAvailable(index,'quiz'))openQuiz(index);
-        else{openLesson(index);showToast('O quiz ainda não está disponível. Confira a liberação nos detalhes da implementação.');}
-      }
-      else openLesson(index,materialsLevel===String(requestedLevel));
-      const notice=quizNotice||classNotice;
-      if(!studentContext.preview&&/^[0-9a-f-]{36}$/i.test(notice||'')){
-        const category=quizNotice?'exercise':'announcement';
-        const reason=quizNotice?'Prazo do quiz':'Aula ao vivo hoje';
-        window.UauSupabase.table('uaulingo_student_notifications',
-          '?id=eq.'+encodeURIComponent(notice)+'&category=eq.'+category+
-          '&reason=eq.'+encodeURIComponent(reason)+'&lesson_implementation_number=eq.'+requestedLevel,
-          {method:'PATCH',body:JSON.stringify({read_at:new Date().toISOString()})}).then(renderStudentNotices).catch(()=>{});
+  renderRanking();
+  renderTermReminder();
+  const entry=new URLSearchParams(location.search);
+  function openEntryDestination(){
+    const entryView=entry.get('view')||(authenticatedAchievementPreview?'achievements':null);
+    if(['map','schedule','study','ranking','achievements','support'].includes(entryView)){
+      view(entryView);
+      if(entryView==='support'&&entry.get('ticket'))window.UauSupport.open(entry.get('ticket')).catch(()=>{});
+      if(entryView==='support'&&entry.get('notice'))setTimeout(async()=>{if(currentView!=='support')return;try{const box=await window.UauStudentInbox.load();await window.UauStudentInbox.markRead(box,entry.get('notice'));renderStudentNotices()}catch{}},10000);
+    }
+    const materialsLevel=entry.get('materiais');
+    const requestedLevel=Number(entry.get('nivel')||materialsLevel);
+    const classNotice=entry.get('aviso-aula'),quizNotice=entry.get('aviso-quiz');
+    if(Number.isInteger(requestedLevel)&&requestedLevel>=1&&requestedLevel<=modules.length){
+      const index=requestedLevel-1;
+      if(levelLocked(index))showToast(lessonLockedMessage(index));
+      else{
+        if(index===0)openIntroStep('challenge');
+        else if(entry.get('atividade')==='quiz'||quizNotice){
+          if(activityAvailable(index,'quiz'))openQuiz(index);
+          else{openLesson(index);showToast('O quiz ainda não está disponível. Confira a liberação nos detalhes da implementação.');}
+        }
+        else openLesson(index,materialsLevel===String(requestedLevel));
+        const notice=quizNotice||classNotice;
+        if(!studentContext.preview&&/^[0-9a-f-]{36}$/i.test(notice||'')){
+          const category=quizNotice?'exercise':'announcement';
+          const reason=quizNotice?'Prazo do quiz':'Aula ao vivo hoje';
+          window.UauSupabase.table('uaulingo_student_notifications',
+            '?id=eq.'+encodeURIComponent(notice)+'&category=eq.'+category+
+            '&reason=eq.'+encodeURIComponent(reason)+'&lesson_implementation_number=eq.'+requestedLevel,
+            {method:'PATCH',body:JSON.stringify({read_at:new Date().toISOString()})}).then(renderStudentNotices).catch(()=>{});
+        }
       }
     }
+    if(entry.get('implementacao')==='1')openIntroStep('challenge');
+    if(entry.get('termo')==='1')openIntroStep('terms');
   }
-  if(new URLSearchParams(location.search).get('implementacao')==='1')openIntroStep('challenge');
-  if(new URLSearchParams(location.search).get('termo')==='1')openIntroStep('terms');
+  if(!studentContext.preview&&!stepComplete(0,'terms')){
+    if(entry.get('termo')!=='1')window.addEventListener('uaulingo:modal-closed',openEntryDestination,{once:true});
+    openIntroStep('terms');
+  }else openEntryDestination();
+  window.UauMapLoading?.finish();
 })();
 
 });</script>
-<link rel="stylesheet" href="uaulingo-lesson-summary.css"><script src="uaulingo-lesson-summary.js?v=3246286c0580"></script><script src="uaulingo-lesson-materials.js"></script><script src="uaulingo-supabase.js"></script><script src="uaulingo-certificate.js"></script><script src="uaulingo-student-gate.js?v=ac8c05da34ae"></script><script src="uaulingo-student-study.js"></script><script src="uaulingo-student-inbox.js?v=2ab6b48b46f0"></script><script src="uaulingo-student-notifications.js"></script><script src="uaulingo-student-support.js?v=4ae7c591f613"></script><script src="uaulingo-tour-guide-v4.js"></script>
+<link rel="stylesheet" href="uaulingo-lesson-summary.css"><script src="uaulingo-lesson-summary.js?v=3246286c0580"></script><script src="uaulingo-lesson-materials.js"></script><script src="uaulingo-supabase.js"></script><script src="uaulingo-certificate.js"></script><script src="uaulingo-student-gate.js?v=ac8c05da34ae"></script><script src="uaulingo-student-study.js"></script><script src="uaulingo-student-inbox.js?v=2ab6b48b46f0"></script><script src="uaulingo-student-notifications.js"></script><script src="uaulingo-student-support.js?v=4ae7c591f613"></script><script src="uaulingo-tour-guide-v4.js?v=9e12eb467e70"></script>
 </head>
 <body>
   <div class="uau-map-loading-screen" role="status" aria-label="Carregando mapa"><div class="uau-map-loading-box"><div class="uau-map-loading-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="uau-map-loading-label">CARREGANDO SUA JORNADA</span></div></div>
@@ -1833,6 +1853,7 @@
     <div class="content-wrap">
       <header class="topbar"><div class="top-left"><button class="mobile-brand" data-view="map" aria-label="Uau Língo, ir para o mapa"><img src="uaulingo-logo.png" alt="Uau Língo"></button><span class="breadcrumb" id="breadcrumb" hidden></span><div class="map-top-level" id="mapTopLevel" hidden><span class="map-top-badge" id="mapTopBadge">NÍVEL 01</span><span class="map-top-copy"><strong id="mapTopTitle">Primeiros passos</strong><small id="mapTopDate">Liberação do módulo: 12/11/2026</small></span></div></div><div class="top-stats"><button class="top-chip tip-control" id="topDivision" data-view="ranking" data-tooltip="Sua divisão. Clique para ver sua posição no ranking." title="Abrir ranking">Bronze</button><span class="top-chip">⚡ <b id="topXP">0</b> XP</span><button class="top-message tip-control" type="button" data-view="support" aria-label="Mensagens: abrir Suporte VIP" data-tooltip="Converse em particular com a equipe pelo Suporte VIP." title="Abrir Suporte VIP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 6v2h2V9H7Zm4 0v2h2V9h-2Zm4 0v2h2V9h-2Z"/></svg></button><span class="notice-wrap"><button class="notice-bell tip-control" id="studentBell" aria-label="Notificações do aluno" aria-expanded="false" data-tooltip="Avisos sobre aulas, pontos e respostas da equipe." title="Suas notificações">🔔<span id="studentNoticeCount" hidden>0</span></button><span class="notice-panel" id="studentNotices" hidden></span></span><button class="tour-help tip-control" type="button" data-open-tour aria-label="Como jogar" data-tooltip="Reveja a visita guiada com Excelo e GPTina." title="Como jogar">?</button><span class="avatar tip-control" tabindex="0" aria-label="Perfil de demonstração" data-tooltip="Sua identificação de aluno." title="Seu perfil">J</span></div></header>
       <main id="main">
+        <aside class="term-reminder" id="termReminder" aria-label="Termo de acesso pendente" hidden><p>Seu aceite do Termo de acesso está pendente.</p><button class="btn btn-primary btn-small" type="button" data-action="terms" data-module="0">Ler e aceitar o termo</button></aside>
         <section class="view active" id="view-map">
           <div class="map-intro"><div><span class="kicker">SEU CAMINHO PELO UNIVERSO DE DADOS</span><h1>Aprenda Excel.<br><em>Potencialize com IA.</em></h1><p>Cada implementação abre três passos: assistir à aula, praticar e enviar um desafio para avaliação. Role o mapa para descobrir o que vem depois.</p><div class="intro-actions"><button class="btn btn-primary" id="continueJourney">Continuar jornada <span>→</span></button><button class="btn btn-ghost" data-view="schedule">Ver datas previstas</button></div></div><div class="intro-illustration" id="introIllustration" aria-hidden="true"></div></div>
           <div class="map-summary"><div><small>DIVISÃO ATUAL</small><strong id="mapDivision">Nebula</strong></div><div><small>IMPLEMENTAÇÕES</small><strong id="mapCompleted">0 concluídas</strong></div><div><small>PRÓXIMA LIVE</small><strong id="mapNextDate">—</strong></div><div><small>POSIÇÃO</small><strong id="mapPosition">—</strong></div></div>
