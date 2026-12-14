@@ -31,11 +31,49 @@
     window.dispatchEvent(new Event('UauAdminQueuesChanged'));
     const email=$('#emailFilter').value.trim().toLowerCase();
     const shown=rows.filter(row=>(filter==='all'||row.status===filter)&&(!email||row.student_email.toLowerCase().includes(email)));
-    $('#submissionList').innerHTML=shown.length?shown.map(row=>`<article class="submission ${row.id===targetSubmission?'notice-target':''}" data-submission-id="${esc(row.id)}"><div><strong>${esc(row.student_name)} · ${esc(row.title)}</strong><small>${esc(row.student_email||'E-mail de demonstração não informado')}</small><small>Enviado em ${esc(date(row.submitted_at))} · ${row.is_example?'Dado fictício':row.source==='local'?'Teste neste navegador':'Área do aluno'} · ${Number(row.xp_reward)||0} XP</small><p>${submissionContent(row)}</p>${row.review_note?`<small>Observação: ${esc(row.review_note)}</small>`:''}</div><div class="actions"><span class="status ${esc(row.status)}">${row.status==='pending'?'Pendente':row.status==='approved'?'Aprovado':'Revisão'}</span>${row.status==='pending'?`<button class="btn primary" data-review="${esc(row.id)}" data-source="${esc(row.source)}" data-approve="true">Aprovar</button><button class="btn" data-review="${esc(row.id)}" data-source="${esc(row.source)}" data-approve="false">Solicitar revisão</button>`:''}</div></article>`).join(''):'<div class="empty">Nenhuma entrega nesta lista.</div>';
+    $('#submissionList').innerHTML=shown.length?shown.map(row=>`<article class="submission ${row.id===targetSubmission?'notice-target':''}" data-submission-id="${esc(row.id)}"><div><strong>${esc(row.student_name)} · ${esc(row.title)}</strong><small>${esc(row.student_email||'E-mail de demonstração não informado')}</small><small>Enviado em ${esc(date(row.submitted_at))} · ${row.is_example?'Dado fictício':row.source==='local'?'Teste neste navegador':row.submitted_manually?'Registrada pela equipe':'Área do aluno'} · ${Number(row.xp_reward)||0} XP</small><p>${submissionContent(row)}</p>${row.review_note?`<small>Observação: ${esc(row.review_note)}</small>`:''}</div><div class="actions"><span class="status ${esc(row.status)}">${row.status==='pending'?'Pendente':row.status==='approved'?'Aprovado':'Revisão'}</span>${row.status==='pending'?`<button class="btn primary" data-review="${esc(row.id)}" data-source="${esc(row.source)}" data-approve="true">Aprovar</button><button class="btn" data-review="${esc(row.id)}" data-source="${esc(row.source)}" data-approve="false">Solicitar revisão</button>`:''}</div></article>`).join(''):'<div class="empty">Nenhuma entrega nesta lista.</div>';
   }
   document.addEventListener('click',event=>{
     const tab=event.target.closest('[data-filter]');if(tab){filter=tab.dataset.filter;document.querySelectorAll('[data-filter]').forEach(button=>button.classList.toggle('active',button===tab));render();return}
     const review=event.target.closest('[data-review]');if(review){reviewId=review.dataset.review;reviewSource=review.dataset.source;reviewApprove=review.dataset.approve==='true';const row=rows.find(item=>item.id===reviewId&&item.source===reviewSource);if(!row)return;$('#reviewTitle').textContent=reviewApprove?'Aprovar desafio':'Solicitar revisão';$('#reviewPrompt').textContent=`${row.student_name} · ${row.title} · ${Number(row.xp_reward)||0} XP`;$('#reviewNote').value='';$('#confirmReview').textContent=reviewApprove?'Aprovar e liberar XP':'Devolver para revisão';$('#reviewDialog').showModal();return}
+  });
+  const manualDialog=$('#manualChallengeDialog'),manualForm=$('#manualChallengeForm');
+  const manualStudent=$('#manualChallengeStudent'),manualImplementation=$('#manualChallengeImplementation');
+  const manualSubmit=$('#manualChallengeSubmit'),manualStatus=$('#manualChallengeStatus');
+  $('#openManualChallenge').onclick=async()=>{
+    manualForm.reset();manualStatus.textContent='Carregando alunos e desafios…';
+    manualStudent.replaceChildren(new Option('Selecione um aluno',''));
+    manualImplementation.replaceChildren(new Option('Selecione uma implementação',''));
+    manualSubmit.disabled=true;manualDialog.showModal();
+    try{
+      const [students,implementations]=await Promise.all([
+        api.table('uaulingo_students','?select=id,full_name,purchase_email&status=eq.active&order=full_name.asc,id.asc'),
+        api.table('uaulingo_implementations','?select=implementation_number,title,challenge&status=eq.published&implementation_number=gte.2&order=implementation_number.asc')
+      ]);
+      if(!manualDialog.open)return;
+      manualStudent.append(...students.map(row=>new Option(row.full_name+' · '+row.purchase_email,row.id)));
+      manualImplementation.append(...implementations.filter(row=>row.challenge?.instructions?.trim()).map(row=>new Option(row.title,row.implementation_number)));
+      manualSubmit.disabled=manualStudent.options.length<2||manualImplementation.options.length<2;
+      manualStatus.textContent=manualSubmit.disabled?'É necessário ter um aluno ativo e um desafio cadastrado.':'';
+    }catch{manualStatus.textContent='Não foi possível carregar os alunos e os desafios. Feche e tente novamente.';}
+  };
+  $('#cancelManualChallenge').onclick=()=>manualDialog.close();
+  manualForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(manualSubmit.disabled)return;
+    const text=$('#manualChallengeText').value.trim();
+    if(!text){manualStatus.textContent='Informe a entrega do aluno.';return;}
+    manualStatus.textContent='Registrando entrega…';manualSubmit.disabled=true;
+    try{
+      await api.rpc('staff_register_challenge_submission',{
+        p_student_id:manualStudent.value,p_implementation_number:Number(manualImplementation.value),p_text:text
+      });
+      manualDialog.close();
+      $('#emailFilter').value='';document.querySelector('[data-filter="pending"]')?.click();
+      await load();
+      $('#message').style.color='#146b43';$('#message').textContent='Entrega registrada. Aguardando avaliação da equipe.';
+    }catch(error){manualStatus.textContent=error.message||'Não foi possível registrar a entrega. Tente novamente.';}
+    finally{manualSubmit.disabled=false;}
   });
   $('#cancelReview').onclick=()=>$('#reviewDialog').close();
   $('#emailFilter').addEventListener('input',()=>{if($('#emailFilter').value.trim()){filter='all';document.querySelectorAll('[data-filter]').forEach(button=>button.classList.toggle('active',button.dataset.filter==='all'))}render()});
