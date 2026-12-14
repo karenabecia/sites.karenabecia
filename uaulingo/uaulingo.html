@@ -60,7 +60,7 @@
 .map-stop.live-done .stop-copy small,.map-stop.live-done .stop-state{color:#8134ae}
 .map-stop.live-done .stop-copy strong{color:#51226d}
 .map-stop.live-done:after{border-color:#cba4df}
-.lesson-live-list{display:grid;gap:9px;margin:18px 0}.lesson-live-row{padding:12px 14px;border:1px solid #dce9df;border-radius:10px;background:#f8fcf8}.lesson-live-row.done{background:#f7efff;border-color:#d5b4ed}.lesson-live-row strong,.lesson-live-row span{display:block}.lesson-live-row span{font-size:.77rem;color:var(--muted);margin-top:3px}.lesson-live-row a{display:inline-block;color:#76309f;font-weight:900;margin:6px 13px 0 0}.calendar-student{margin:12px 0}.calendar-student small{display:block;color:var(--muted);margin-top:5px;font-size:.73rem}.calendar-student a{margin-top:8px}.challenge-submit{margin-top:19px;padding:20px;border:1px solid #ded0ec;border-radius:13px;background:#faf6ff}.challenge-submit label{display:block;font-weight:900}.challenge-submit input{width:100%;margin:8px 0 12px;border:1px solid #cfc9db;border-radius:8px;padding:11px}.challenge-status{font-weight:900;color:#73419b}.notice-wrap{position:relative}.notice-bell{border:1px solid #ded5ed;border-radius:10px;background:white;width:40px;height:40px;font-size:1.2rem;position:relative}.notice-bell span{position:absolute;right:-5px;top:-5px;background:#9135bf;color:white;border-radius:50%;min-width:18px;height:18px;font:900 .65rem Arial;display:grid;place-items:center}.notice-bell span[hidden],.notice-panel[hidden]{display:none!important}.notice-panel{position:absolute;right:0;top:46px;width:min(320px,85vw);padding:15px;background:white;border:1px solid #ded5ed;border-radius:12px;box-shadow:0 12px 30px #30204430;z-index:20;font-size:.82rem}.notice-panel strong{display:block;margin-bottom:8px}.notice-panel p{margin:6px 0}
+.lesson-live-list{display:grid;gap:9px;margin:18px 0}.lesson-live-row{padding:12px 14px;border:1px solid #dce9df;border-radius:10px;background:#f8fcf8}.lesson-live-row.done{background:#f7efff;border-color:#d5b4ed}.lesson-live-row strong,.lesson-live-row span{display:block}.lesson-live-row span{font-size:.77rem;color:var(--muted);margin-top:3px}.lesson-live-row a{display:inline-block;color:#76309f;font-weight:900;margin:6px 13px 0 0}.calendar-student{margin:12px 0}.calendar-student small{display:block;color:var(--muted);margin-top:5px;font-size:.73rem}.calendar-student a{margin-top:8px}.challenge-submit{margin-top:19px;padding:20px;border:1px solid #ded0ec;border-radius:13px;background:#faf6ff}.challenge-submit label{display:block;font-weight:900}.challenge-submit textarea{width:100%;margin:8px 0 12px;border:1px solid #cfc9db;border-radius:8px;padding:11px}.challenge-status{font-weight:900;color:#73419b}.notice-wrap{position:relative}.notice-bell{border:1px solid #ded5ed;border-radius:10px;background:white;width:40px;height:40px;font-size:1.2rem;position:relative}.notice-bell span{position:absolute;right:-5px;top:-5px;background:#9135bf;color:white;border-radius:50%;min-width:18px;height:18px;font:900 .65rem Arial;display:grid;place-items:center}.notice-bell span[hidden],.notice-panel[hidden]{display:none!important}.notice-panel{position:absolute;right:0;top:46px;width:min(320px,85vw);padding:15px;background:white;border:1px solid #ded5ed;border-radius:12px;box-shadow:0 12px 30px #30204430;z-index:20;font-size:.82rem}.notice-panel strong{display:block;margin-bottom:8px}.notice-panel p{margin:6px 0}
 .map-stop .stop-copy{background:#ffffffed;border:1px solid #dce8d6;border-radius:12px;padding:8px 10px;margin-top:15px;min-width:180px;max-width:205px;box-shadow:0 4px 0 #e4ecdf}
 .map-stop .stop-copy small{font-size:.58rem;margin:0 0 2px;letter-spacing:.06em}
 .map-stop .stop-copy strong{font-size:.88rem;line-height:1.18}
@@ -1036,11 +1036,11 @@
   function renderChallenge(index) {
     currentModule=index;const m=moduleFor(index),date=m.challenge?.opens_at?new Date(m.challenge.opens_at):classDates(index)[0],submission=challengeSubmission(index),done=state.challenges.includes(index);
     const status=submission?.status==='pending'?'Aguardando validação da equipe':submission?.status==='approved'?'Aprovado · XP liberado':submission?.status==='rejected'?'Revisão solicitada pela equipe':'';
-    $('#challengeContent').innerHTML='<button class="back-button" data-view="map">← Voltar ao mapa</button><div class="challenge-main"><span class="kicker">◆ DESAFIO DA IMPLEMENTAÇÃO '+String(index).padStart(2,'0')+'</span><h1>'+esc(m.title)+'</h1><p>'+esc(m.task)+'</p><div class="challenge-goal"><div><b>01</b><small>Crie a solução no Excel</small></div><div><b>02</b><small>Use IA com validação</small></div><div><b>03</b><small>Envie o link para avaliação</small></div></div></div><div class="detail-layout"><div class="panel"><div class="pixel-title">▦ O QUE ENTREGAR</div><h2>'+esc(m.deliverable)+'</h2><div class="challenge-checklist"><div><span>✓</span> Explique o problema que você resolveu.</div><div><span>✓</span> Conte como usou Excel e IA.</div><div><span>✓</span> Mostre o que conferiu antes de enviar.</div></div><p>Liberação prevista: <strong>'+dateFull(date)+'</strong>.</p><div class="challenge-submit"><label for="challengeSolutionLink">Link do desafio resolvido</label><input id="challengeSolutionLink" type="url" inputmode="url" placeholder="https://..." maxlength="2000" '+(submission?.status==='pending'||done?'disabled':'')+'><button class="btn btn-purple" id="submitChallenge" '+(submission?.status==='pending'||done?'disabled':'')+'>Enviar para validação</button>'+(status?'<p class="challenge-status">'+status+'</p>':'')+(submission?.review_note?'<p>'+esc(submission.review_note)+'</p>':'')+'</div>'+(m.challenge_resources_url?'<p><a href="'+esc(m.challenge_resources_url)+'" target="_blank" rel="noopener noreferrer">Materiais e detalhes complementares ↗</a></p>':'')+'</div><aside class="detail-aside"><div class="panel"><div class="pixel-title">✦ PRÓXIMOS PASSOS</div><p>Quer rever o conteúdo antes de responder?</p><button class="btn btn-ghost full" data-action="lesson" data-module="'+index+'">Rever implementação →</button></div></aside></div>';
+    $('#challengeContent').innerHTML='<button class="back-button" data-view="map">← Voltar ao mapa</button><div class="challenge-main"><span class="kicker">◆ DESAFIO DA IMPLEMENTAÇÃO '+String(index).padStart(2,'0')+'</span><h1>'+esc(m.title)+'</h1><p>'+esc(m.task)+'</p><div class="challenge-goal"><div><b>01</b><small>Crie a solução no Excel</small></div><div><b>02</b><small>Use IA com validação</small></div><div><b>03</b><small>Envie o link para avaliação</small></div></div></div><div class="detail-layout"><div class="panel"><div class="pixel-title">▦ O QUE ENTREGAR</div><h2>'+esc(m.deliverable)+'</h2><div class="challenge-checklist"><div><span>✓</span> Explique o problema que você resolveu.</div><div><span>✓</span> Conte como usou Excel e IA.</div><div><span>✓</span> Mostre o que conferiu antes de enviar.</div></div><p>Liberação prevista: <strong>'+dateFull(date)+'</strong>.</p><div class="challenge-submit"><label for="challengeSolutionLink">Sua entrega</label><textarea id="challengeSolutionLink" rows="3" placeholder="Cole o link ou escreva sua entrega" maxlength="2000" '+(submission?.status==='pending'||done?'disabled':'')+'></textarea><button class="btn btn-purple" id="submitChallenge" '+(submission?.status==='pending'||done?'disabled':'')+'>Enviar para validação</button>'+(status?'<p class="challenge-status">'+status+'</p>':'')+(submission?.review_note?'<p>'+esc(submission.review_note)+'</p>':'')+'</div>'+(m.challenge_resources_url?'<p><a href="'+esc(m.challenge_resources_url)+'" target="_blank" rel="noopener noreferrer">Materiais e detalhes complementares ↗</a></p>':'')+'</div><aside class="detail-aside"><div class="panel"><div class="pixel-title">✦ PRÓXIMOS PASSOS</div><p>Quer rever o conteúdo antes de responder?</p><button class="btn btn-ghost full" data-action="lesson" data-module="'+index+'">Rever implementação →</button></div></aside></div>';
   }
   function submitChallenge(){
-    const value=$('#challengeSolutionLink').value.trim();let url;try{url=new URL(value)}catch{showToast('Informe um link válido do trabalho resolvido.');return}
-    if(url.protocol!=='https:'){showToast('O link deve começar com https://.');return}
+    const value=$('#challengeSolutionLink').value.trim();
+    if(!value){showToast('Informe sua entrega.');return;}
     const rows=submissions();if(rows.some(row=>row.module===currentModule&&row.status==='pending'))return;
     rows.push({id:'local-'+Date.now(),module:currentModule,student_name:'Aluno de demonstração',submission_url:value,status:'pending',submitted_at:new Date().toISOString(),xp_reward:60});
     localStorage.setItem(SUBMISSIONS_STORE,JSON.stringify(rows));renderChallenge(currentModule);renderStudentNotices();
@@ -1073,9 +1073,8 @@
       '<p id="liveEtlChallengeReview" style="white-space:pre-wrap" hidden></p>'+
       '<form class="challenge-submit" id="liveEtlChallengeForm" hidden style="display:none">'+
       '<p class="activity-xp-preview" id="challengeXpPreview" role="status" hidden></p>'+
-      '<label for="liveEtlChallengeUrl">'+(linkedIn?'Link do post publicado no LinkedIn':'Link do desafio resolvido')+'</label>'+
-      '<input id="liveEtlChallengeUrl" name="url" type="url" inputmode="url" placeholder="'+
-      (linkedIn?'https://www.linkedin.com/posts/...':'https://...')+'" maxlength="2000" required>'+
+      '<label for="liveEtlChallengeUrl">Sua entrega</label>'+
+      '<textarea id="liveEtlChallengeUrl" name="url" rows="3" placeholder="Cole o link ou escreva sua entrega" maxlength="2000" required></textarea>'+
       '<button class="btn btn-purple" type="submit">Enviar para validação</button></form></div>';
   }
   function renderLiveEtlChallenge(index){
@@ -1083,7 +1082,6 @@
     $('#challengeContent').innerHTML=liveEtlChallengeMarkup(challenge);
     const form=$('#liveEtlChallengeForm');
     form.dataset.moduleIndex=String(index);
-    form.dataset.submission=challenge.submission||'';
     form.addEventListener('submit',submitLiveEtlChallenge);
     showActivityXp($('#challengeXpPreview'),index,'challenge');
     refreshLiveEtlChallenge(form);
@@ -1095,9 +1093,9 @@
     if(manual)status.textContent='✓ Desafio concluído pela equipe.';
     else if(submission?.status==='approved')status.textContent='Desafio aprovado pela equipe.';
     else if(submission?.status==='pending')status.textContent='Entrega enviada. Aguardando avaliação da equipe.';
-    else if(submission?.status==='rejected')status.textContent='A equipe solicitou uma revisão.'+(canSend?' Envie o link atualizado.':'');
+    else if(submission?.status==='rejected')status.textContent='A equipe solicitou uma revisão.'+(canSend?' Envie sua entrega atualizada.':'');
     else status.textContent=!canSend?'O desafio está fora do período de envio.':
-      form.dataset.submission==='linkedin_post'?'Envie o link direto da publicação no LinkedIn.':'Envie o link da sua solução.';
+      'Cole o link ou escreva sua entrega.';
     review.textContent=submission?.review_note||'';
     review.hidden=!review.textContent;
     form.hidden=!canSend||['approved','pending'].includes(submission?.status);
@@ -1130,13 +1128,12 @@
     event.preventDefault();
     const form=event.currentTarget,button=form.querySelector('[type=submit]');
     if(button.disabled)return;
-    let url;
-    try{url=new URL(new FormData(form).get('url'));}catch{url=null;}
-    if(url?.protocol!=='https:'){$('#liveEtlChallengeStatus').textContent='Informe um link que comece com https://.';return;}
+    const text=String(new FormData(form).get('url')||'').trim();
+    if(!text){$('#liveEtlChallengeStatus').textContent='Informe sua entrega.';return;}
     form.dataset.sending='1';
     button.disabled=true;button.textContent='Enviando…';
     try{
-      const submission=await window.UauSupabase.rpc('uaulingo_submit_implementation_challenge',{p_implementation_number:Number(form.dataset.moduleIndex)+1,p_url:url.href});
+      const submission=await window.UauSupabase.rpc('uaulingo_submit_implementation_challenge',{p_implementation_number:Number(form.dataset.moduleIndex)+1,p_url:text});
       if(!form.isConnected)return;
       form.dataset.submissionVersion=String(Number(form.dataset.submissionVersion||0)+1);
       form.reset();

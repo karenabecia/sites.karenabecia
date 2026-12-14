@@ -16,13 +16,22 @@
     rows=[...live.map(normalizeLive),...local().map(normalizeLocal)].sort((a,b)=>String(b.submitted_at).localeCompare(String(a.submitted_at)));
     render();if(targetSubmission){const target=document.querySelector('[data-submission-id="'+CSS.escape(targetSubmission)+'"]');target?.scrollIntoView({block:'center'});}
   }
+  function submissionContent(row){
+    if(row.is_example)return '<small>Link fictício para testar a validação.</small>';
+    const text=row.submission_text||row.submission_url||'';
+    try{
+      const url=new URL(text);
+      if(/^https?:\/\/\S+$/i.test(text)&&['http:','https:'].includes(url.protocol))return '<a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">Abrir trabalho enviado ↗</a>';
+    }catch{}
+    return '<span style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(text)+'</span>';
+  }
   function render(){
     const count=status=>rows.filter(row=>row.status===status).length;
     $('#pendingCount').textContent=count('pending');$('#approvedCount').textContent=count('approved');$('#rejectedCount').textContent=count('rejected');
     window.dispatchEvent(new Event('UauAdminQueuesChanged'));
     const email=$('#emailFilter').value.trim().toLowerCase();
     const shown=rows.filter(row=>(filter==='all'||row.status===filter)&&(!email||row.student_email.toLowerCase().includes(email)));
-    $('#submissionList').innerHTML=shown.length?shown.map(row=>`<article class="submission ${row.id===targetSubmission?'notice-target':''}" data-submission-id="${esc(row.id)}"><div><strong>${esc(row.student_name)} · ${esc(row.title)}</strong><small>${esc(row.student_email||'E-mail de demonstração não informado')}</small><small>Enviado em ${esc(date(row.submitted_at))} · ${row.is_example?'Dado fictício':row.source==='local'?'Teste neste navegador':'Área do aluno'} · ${Number(row.xp_reward)||0} XP</small><p>${row.is_example?'<small>Link fictício para testar a validação.</small>':`<a href="${esc(row.submission_url)}" target="_blank" rel="noopener noreferrer">Abrir trabalho enviado ↗</a>`}</p>${row.review_note?`<small>Observação: ${esc(row.review_note)}</small>`:''}</div><div class="actions"><span class="status ${esc(row.status)}">${row.status==='pending'?'Pendente':row.status==='approved'?'Aprovado':'Revisão'}</span>${row.status==='pending'?`<button class="btn primary" data-review="${esc(row.id)}" data-source="${esc(row.source)}" data-approve="true">Aprovar</button><button class="btn" data-review="${esc(row.id)}" data-source="${esc(row.source)}" data-approve="false">Solicitar revisão</button>`:''}</div></article>`).join(''):'<div class="empty">Nenhuma entrega nesta lista.</div>';
+    $('#submissionList').innerHTML=shown.length?shown.map(row=>`<article class="submission ${row.id===targetSubmission?'notice-target':''}" data-submission-id="${esc(row.id)}"><div><strong>${esc(row.student_name)} · ${esc(row.title)}</strong><small>${esc(row.student_email||'E-mail de demonstração não informado')}</small><small>Enviado em ${esc(date(row.submitted_at))} · ${row.is_example?'Dado fictício':row.source==='local'?'Teste neste navegador':'Área do aluno'} · ${Number(row.xp_reward)||0} XP</small><p>${submissionContent(row)}</p>${row.review_note?`<small>Observação: ${esc(row.review_note)}</small>`:''}</div><div class="actions"><span class="status ${esc(row.status)}">${row.status==='pending'?'Pendente':row.status==='approved'?'Aprovado':'Revisão'}</span>${row.status==='pending'?`<button class="btn primary" data-review="${esc(row.id)}" data-source="${esc(row.source)}" data-approve="true">Aprovar</button><button class="btn" data-review="${esc(row.id)}" data-source="${esc(row.source)}" data-approve="false">Solicitar revisão</button>`:''}</div></article>`).join(''):'<div class="empty">Nenhuma entrega nesta lista.</div>';
   }
   document.addEventListener('click',event=>{
     const tab=event.target.closest('[data-filter]');if(tab){filter=tab.dataset.filter;document.querySelectorAll('[data-filter]').forEach(button=>button.classList.toggle('active',button===tab));render();return}
