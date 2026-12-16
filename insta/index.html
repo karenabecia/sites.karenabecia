@@ -972,6 +972,200 @@
 
 
 
+    /* ── OFERTA ESPECIAL DE NATAL — I.A. COM DADOS ── */
+    .natal-offer {
+      display: none;
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 2px;
+      background: linear-gradient(135deg, #57B95C, #8ee192 52%, #57B95C);
+      box-shadow: 0 14px 32px rgba(0,0,0,.10);
+    }
+
+    html.modo-padrao:not(.oferta-natal-nao-iniciada):not(.oferta-natal-encerrada) .natal-offer {
+      display: block;
+    }
+
+    .natal-offer-inner {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      padding: 26px 24px 24px;
+      background:
+        radial-gradient(circle at 90% 8%, rgba(87,185,92,.16), transparent 32%),
+        radial-gradient(circle at 5% 100%, rgba(142,225,146,.08), transparent 36%),
+        #07130e;
+      color: #FFFFFF;
+    }
+
+    .natal-offer-inner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: .08;
+      background-image:
+        linear-gradient(rgba(255,255,255,.22) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.22) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, #000, transparent 78%);
+    }
+
+    .natal-offer-logo {
+      position: relative;
+      z-index: 2;
+      display: block;
+      width: min(180px, 55%);
+      height: auto;
+      margin: 0 auto 22px;
+      object-fit: contain;
+    }
+
+    .natal-offer-badge {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      margin-bottom: 15px;
+      background: #8ee192;
+      color: #07130e;
+      font-family: 'Montserrat', sans-serif;
+      font-size: .66rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    .natal-offer-title {
+      position: relative;
+      z-index: 2;
+      margin: 0 0 6px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(1.2rem, 5.6vw, 1.52rem);
+      line-height: 1.15;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .natal-offer-desc {
+      position: relative;
+      z-index: 2;
+      margin: 0 0 20px;
+      color: #e3e7e5;
+      font-size: .80rem;
+      line-height: 1.5;
+    }
+
+    .natal-offer-list {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      gap: 10px;
+      margin-bottom: 22px;
+      list-style: none;
+    }
+
+    .natal-offer-list li {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 9px;
+      align-items: start;
+      color: #FFFFFF;
+      font-size: .80rem;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    .natal-check {
+      color: #8ee192;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .natal-price-box {
+      position: relative;
+      z-index: 2;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      border: 1px solid #8ee192;
+      border-radius: 16px;
+      background: rgba(0,0,0,.20);
+    }
+
+    .natal-price-from {
+      margin-bottom: 3px;
+      color: #FFFFFF;
+      font-family: 'Montserrat', sans-serif;
+      font-size: .66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .natal-price-from s {
+      color: #d6d6d6;
+      opacity: .9;
+    }
+
+    .natal-price {
+      color: #8ee192;
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(2rem, 10vw, 2.55rem);
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: -.04em;
+    }
+
+    .natal-discount {
+      margin-top: 3px;
+      color: #8ee192;
+      font-family: 'Montserrat', sans-serif;
+      font-size: .94rem;
+      font-weight: 700;
+    }
+
+    .natal-cta-visual {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 52px;
+      padding: 14px 18px;
+      border-radius: 11px;
+      background: #C6283D;
+      color: #FFFFFF;
+      font-family: 'Poppins', sans-serif;
+      font-size: .90rem;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    @media (max-width: 420px) {
+      .natal-offer-inner {
+        padding: 22px 18px 20px;
+      }
+
+      .natal-offer-logo {
+        width: min(155px, 52%);
+        margin-bottom: 18px;
+      }
+
+      .natal-offer-list li {
+        font-size: .76rem;
+      }
+
+      .natal-price-box {
+        padding: 16px;
+      }
+    }
+
+
     /* ── TROCA AUTOMÁTICA PARA O MODELO PADRÃO ──
        Ativada em 05/12/2026 às 00:00 no horário de São Paulo. */
     html.modo-padrao body {
@@ -1085,10 +1279,18 @@
     // A classe no <html> muda apenas o tema e oculta a oferta BLACK26 na data definida.
     (() => {
       const DATA_TROCA = Date.parse('2026-12-05T00:00:00-03:00');
+      const INICIO_OFERTA_NATAL = Date.parse('2026-12-16T18:55:00-03:00');
+      const FIM_OFERTA_NATAL = Date.parse('2026-12-19T00:00:00-03:00');
 
       const aplicarModo = () => {
-        const usarModeloPadrao = Date.now() >= DATA_TROCA;
+        const agora = Date.now();
+        const usarModeloPadrao = agora >= DATA_TROCA;
+        const ofertaNatalNaoIniciada = agora < INICIO_OFERTA_NATAL;
+        const ofertaNatalEncerrada = agora >= FIM_OFERTA_NATAL;
+
         document.documentElement.classList.toggle('modo-padrao', usarModeloPadrao);
+        document.documentElement.classList.toggle('oferta-natal-nao-iniciada', ofertaNatalNaoIniciada);
+        document.documentElement.classList.toggle('oferta-natal-encerrada', ofertaNatalEncerrada);
       };
 
       aplicarModo();
@@ -1114,6 +1316,39 @@
 
   <!-- CONTEÚDO PRINCIPAL -->
   <main class="main">
+
+
+    <!-- Oferta Especial de Natal — visível de 16/12/2026 às 18:55 até 18/12/2026 às 23:59 -->
+    <section class="natal-offer" aria-label="Oferta especial de Natal do treinamento I.A. com Dados">
+      <div class="natal-offer-inner">
+        <img
+          class="natal-offer-logo"
+          src="https://raw.githubusercontent.com/karenabecia/sites.karenabecia/main/imagens/logo-escuro/ia-com-dados.png"
+          alt="I.A. com Dados"
+          width="180"
+          height="180"
+        />
+
+        <div class="natal-offer-badge">Oferta especial de Natal</div>
+
+        <h2 class="natal-offer-title">Quanto você vai pagar</h2>
+        <p class="natal-offer-desc">Um treinamento prático com presentes para ampliar sua experiência.</p>
+
+        <ul class="natal-offer-list">
+          <li><span class="natal-check">✓</span><span>Treinamento completo I.A. com Dados</span></li>
+          <li><span class="natal-check">✓</span><span>Bônus: treinamento exclusivo de Muse</span></li>
+          <li><span class="natal-check">✓</span><span>Para as 50 primeiras compras: 1 ingresso para o DashDay presencial</span></li>
+        </ul>
+
+        <div class="natal-price-box">
+          <div class="natal-price-from">De <s>R$ 697,00</s> por</div>
+          <div class="natal-price">R$ 297,00</div>
+          <div class="natal-discount">57% de desconto</div>
+        </div>
+
+        <div class="natal-cta-visual">Garantir minha oferta</div>
+      </div>
+    </section>
 
         <!-- 1. BLACK26 — oferta liberada -->
     <a
