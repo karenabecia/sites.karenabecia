@@ -345,7 +345,7 @@
     return etlProgressRequest;
   }
   function levelComplete(index){return index===0?['lesson','quiz','challenge','terms'].every(kind=>stepComplete(index,kind)):['lesson','quiz','challenge'].every(kind=>stepComplete(index,kind))}
-  function visibleMapLevels(){
+  function mapContentLimit(){
     const published=studentContext.preview?[]:studentContext.implementations.map(row=>Number(row.implementation_number)||0);
     return Math.min(modules.length,Math.max(5,...published));
   }
@@ -364,7 +364,7 @@
   }
   function levelLocked(index){
     if(index===0)return false;
-    if(index<0||index>=visibleMapLevels())return true;
+    if(index<0||index>=mapContentLimit())return true;
     const opens=levelOpensOn(index);
     if(opens!==null&&classDay(new Date())>=opens)return false;
     return !levelComplete(index-1);
@@ -408,8 +408,8 @@
   function activeMapLevel(){
     const upcoming=upcomingClasses().find(item=>!levelLocked(item.index));
     if(upcoming)return upcoming.index;
-    for(let index=1;index<visibleMapLevels();index++)if(levelComplete(index-1)&&!levelLocked(index)&&!levelComplete(index))return index;
-    for(let index=0;index<visibleMapLevels();index++)if(!levelLocked(index)&&!levelComplete(index))return index;
+    for(let index=1;index<modules.length;index++)if(levelComplete(index-1)&&!levelLocked(index)&&!levelComplete(index))return index;
+    for(let index=0;index<modules.length;index++)if(!levelLocked(index)&&!levelComplete(index))return index;
     return 0;
   }
   const stepNames={lesson:'aula',quiz:'quiz',challenge:'desafio',terms:'termo vitalício'};
@@ -441,7 +441,7 @@
   }
   function termAcceptanceDate(){const value=studentContext.preview?localStorage.getItem('uaulingo-demo-terms-2026-11-10'):studentContext.termAcceptedAt;const date=new Date(value);return value&&value!=='1'&&!Number.isNaN(date.getTime())?date.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';}
   function resumePoint(){
-    for(let index=0;index<visibleMapLevels();index++){
+    for(let index=0;index<modules.length;index++){
       if(levelLocked(index))continue;
       for(const kind of (index===0?['lesson','quiz','challenge','terms']:['lesson','quiz','challenge'])){
         if(!stepComplete(index,kind))return {index,kind};
@@ -553,7 +553,7 @@
   }
   function updateContinueArrow(){
     const point=resumePoint(),button=$('#mapReturnToContinue');
-    const marker=point&&point.index<visibleMapLevels()?document.querySelector(`#chapter-${point.index} .map-stop.${point.kind}`):null;
+    const marker=point&&point.index<modules.length?document.querySelector(`#chapter-${point.index} .map-stop.${point.kind}`):null;
     const markerBox=marker?.getBoundingClientRect(),top=$('.topbar').getBoundingClientRect().bottom;
     button.hidden=currentView!=='map'||!markerBox||window.scrollY<window.innerHeight||markerBox.bottom>=top;
   }
@@ -610,8 +610,8 @@
       ${index===0?`<button class="map-companion gptina map-welcome-guide" type="button" aria-label="Ouvir a GPTina: como funciona o Uau Língo" aria-describedby="welcome-gptina-tip" style="--pose-x:0%;--pose-y:0%"><span class="companion-dots" aria-hidden="true"><i></i><i></i><i></i></span></button><aside class="world-brief welcome-brief" id="welcome-gptina-tip" role="tooltip"><small>✦ GPTINA FALA</small><strong>Bem-vinda ao Uau Língo!</strong><p>É aqui no Uau Língo que você vai receber todas as informações sobre seus estudos, materiais e datas. Você também pode ganhar prêmios!</p></aside>`:''}
       <div class="map-stops">${stopMarkup(mod,'lesson')}${stopMarkup(mod,'quiz')}${stopMarkup(mod,'challenge')}${index===0?termsStopMarkup():''}</div></div></section>`;
   }
-  function appendMap(count) { const end=Math.min(visibleMapLevels(),mapLoaded+count);for(let i=mapLoaded;i<end;i++){ $('#journeyMap').insertAdjacentHTML('beforeend',chapterMarkup(i));renderedLevelCompletion[i]=levelComplete(i) }mapLoaded=end;updateTopMapLevel();updateContinueArrow(); }
-  function setupMap() { $('#introIllustration').innerHTML=pixel('sheet',270)+pixel('bot',100); appendMap(visibleMapLevels()); updateMapHud(); if(!resumingMapFromLink)setTimeout(()=>{if(currentView==='map'){const index=activeMapLevel();if(index>0||!matchMedia('(max-width: 750px)').matches)$('#chapter-'+index)?.scrollIntoView({block:'start'});updateTopMapLevel();showClassDayPopup()}},140); }
+  function appendMap(count) { const end=Math.min(modules.length,mapLoaded+count);for(let i=mapLoaded;i<end;i++){ $('#journeyMap').insertAdjacentHTML('beforeend',chapterMarkup(i));renderedLevelCompletion[i]=levelComplete(i) }mapLoaded=end;updateTopMapLevel();updateContinueArrow(); }
+  function setupMap() { $('#introIllustration').innerHTML=pixel('sheet',270)+pixel('bot',100); appendMap(modules.length); updateMapHud(); if(!resumingMapFromLink)setTimeout(()=>{if(currentView==='map'){const index=activeMapLevel();if(index>0||!matchMedia('(max-width: 750px)').matches)$('#chapter-'+index)?.scrollIntoView({block:'start'});updateTopMapLevel();showClassDayPopup()}},140); }
   function showClassDayPopup() {
     if(document.querySelector('#modalScrim.show,.tour-overlay:not([hidden]),.lesson-release-overlay'))return;
     const today=classDay(new Date());
@@ -624,9 +624,9 @@
     openModal('Hoje tem aula!','<p>A próxima aula da implementação <strong>'+esc(moduleFor(next.index).title)+'</strong> acontece hoje'+(next.hasTime?' às '+new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}).format(next.date)+' (Brasília)':'')+'.</p><button class="btn btn-primary" data-class-lesson="'+next.index+'">Ver detalhes da aula →</button>');
   }
   function refreshMap() {
-    const newlyCompleted=renderedLevelCompletion.findIndex((done,index)=>!done&&levelComplete(index)&&index+1<visibleMapLevels()&&!levelLocked(index+1));
-    const newlyUnlocked=Array.from($('#journeyMap').querySelectorAll('.map-chapter.locked')).map(chapter=>Number(chapter.id.replace('chapter-',''))).find(index=>index<visibleMapLevels()&&!levelLocked(index));
-    $('#journeyMap').innerHTML='';mapLoaded=0;appendMap(visibleMapLevels());updateMapHud();renderMapSummary();
+    const newlyCompleted=renderedLevelCompletion.findIndex((done,index)=>!done&&levelComplete(index)&&index+1<modules.length&&!levelLocked(index+1));
+    const newlyUnlocked=Array.from($('#journeyMap').querySelectorAll('.map-chapter.locked')).map(chapter=>Number(chapter.id.replace('chapter-',''))).find(index=>index<modules.length&&!levelLocked(index));
+    $('#journeyMap').innerHTML='';mapLoaded=0;appendMap(modules.length);updateMapHud();renderMapSummary();
     const nextLevel=newlyCompleted>=0?newlyCompleted+1:newlyUnlocked;
     if(nextLevel!==undefined){pendingUnlockedLevel=nextLevel;if(currentView==='map'&&!resumingMapFromLink){const index=pendingUnlockedLevel;pendingUnlockedLevel=null;setTimeout(()=>{if(currentView==='map')$('#chapter-'+index)?.scrollIntoView({behavior:'smooth',block:'start'});},150)}}
   }
@@ -1671,7 +1671,7 @@
   $('#mapPrevious').onclick=()=>$('#chapter-'+Math.max(0,activeMapLevel()-1))?.scrollIntoView({behavior:'smooth',block:'start'});
   function scrollToContinue(){
     const point=resumePoint();
-    if(!point||point.index>=visibleMapLevels())return false;
+    if(!point||point.index>=modules.length)return false;
     const marker=$('#chapter-'+point.index+' .map-stop.'+point.kind);
     if(!marker)return false;
     marker.scrollIntoView({behavior:'smooth',block:'center'});
