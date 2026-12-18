@@ -15,7 +15,7 @@ Todos os membros ativos do app podem ler e editar qualquer mapa. Somente adminis
 
 ## Implantação do banco
 
-1. Conferir backup e estado atual do projeto Black26 e ensaiar a migration em ambiente de teste. A migration está em `supabase/migrations/20261218_001_mapas.sql`.
+1. Conferir backup e estado atual do projeto Black26 e ensaiar a migration em ambiente de teste. A migration está em `supabase/migrations/20261218232300_mapas.sql`.
 2. Aplicar a migration versionada no projeto consolidado.
 3. Em **Project Settings → Data API**, adicionar o schema `mapas` aos schemas expostos e manter **Automatically expose new tables** desligado. Conferir novamente os grants após essa alteração.
 4. Associar os quatro integrantes informados pela responsável à tabela `mapas.members` por procedimento administrativo. As contas já existem e têm senha no Auth compartilhado. Exemplo de SQL, substituindo os valores de forma segura:
