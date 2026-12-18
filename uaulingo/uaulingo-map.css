@@ -306,3 +306,5 @@
   #view-map .map-chapter:is(.world-claude,.world-systems,.world-tools) .release-sign{top:50%;left:calc(100% + 4px);right:auto;width:88px;transform:translateY(-50%)}
   #view-map .map-chapter:is(.world-claude,.world-systems,.world-tools) .map-companion{width:min(123px,34vw);height:min(123px,34vw);top:42%}
 }
+
+#view-map .map-stage[data-scene-pending]{background-image:none}
