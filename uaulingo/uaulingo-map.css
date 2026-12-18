@@ -277,3 +277,32 @@
 @media(max-width:750px){
   #view-map .map-chapter:is(.world-forest,.world-etl,.world-prompt,.world-dashboard,.world-chatgpt) .map-stage{background-size:cover}
 }
+
+#view-map .world-analysis .map-stage{background:#202d61 url('uaulingo-cenario-mina-das-perguntas.png') center/contain no-repeat;image-rendering:pixelated}
+#view-map .world-claude .map-stage{background:#524866 url('uaulingo-cenario-vila-do-work.png') center/contain no-repeat;image-rendering:pixelated}
+#view-map .world-claude .map-route .route-edge{stroke:#5c356e;stroke-width:22}
+#view-map .world-claude .map-route .route-fill{stroke:#ffda9d;stroke-width:14}
+#view-map .world-automation .map-stage{background:#204b25 url('uaulingo-cenario-usina-da-automacao.png') center/contain no-repeat;image-rendering:pixelated}
+#view-map .world-automation .map-route .route-edge{stroke:#604527;stroke-width:22}
+#view-map .world-automation .map-route .route-fill{stroke:#e5c18e;stroke-width:14}
+#view-map .world-systems .map-stage{background:#16254c url('uaulingo-cenario-matrix-dos-dados.png') center/contain no-repeat;image-rendering:pixelated}
+#view-map .world-systems .map-route .route-edge{stroke:#4b3291;stroke-width:22}
+#view-map .world-systems .map-route .route-fill{stroke:#a2f2ff;stroke-width:14}
+#view-map .world-workflow .map-stage{background:#384a54 url('uaulingo-cenario-fabrica-dos-robos.png') center/contain no-repeat;image-rendering:pixelated}
+#view-map .world-workflow .map-route .route-edge{stroke:#6d3c21;stroke-width:22}
+#view-map .world-workflow .map-route .route-fill{stroke:#ffd192;stroke-width:14}
+#view-map .world-tools .map-stage{background:#2a1f38 url('uaulingo-cenario-forja-das-rotinas.png') center/contain no-repeat;image-rendering:pixelated}
+#view-map .world-tools .map-route .route-edge{stroke:#733948;stroke-width:22}
+#view-map .world-tools .map-route .route-fill{stroke:#ffd07d;stroke-width:14}
+#view-map :is(.world-analysis,.world-claude,.world-automation,.world-systems,.world-workflow,.world-tools) .terrain,#view-map :is(.world-analysis,.world-claude,.world-automation,.world-systems,.world-workflow,.world-tools) .scene-prop{display:none}
+#view-map :is(.world-analysis,.world-claude,.world-automation,.world-systems,.world-workflow,.world-tools) .map-route path{vector-effect:non-scaling-stroke;stroke-linecap:butt;stroke-linejoin:round}
+#view-map .world-analysis .map-route .route-edge{stroke:#532c89;stroke-width:22}
+#view-map .world-analysis .map-route .route-fill{stroke:#b4eff2;stroke-width:14}
+@media(min-width:751px){#view-map :is(.world-analysis,.world-claude,.world-automation,.world-systems,.world-workflow,.world-tools) .map-stage{height:auto;aspect-ratio:1/1}}
+@media(max-width:750px){
+  #view-map :is(.world-analysis,.world-claude,.world-automation,.world-systems,.world-workflow,.world-tools) .map-stage{height:max(385px,112vw);background-size:cover}
+  #view-map .map-chapter:is(.world-analysis,.world-automation,.world-workflow).reverse .release-sign{top:50%;left:auto;right:calc(100% + 4px);width:88px;transform:translateY(-50%)}
+  #view-map .map-chapter:is(.world-analysis,.world-automation,.world-workflow).reverse .map-companion{width:min(123px,34vw);height:min(123px,34vw);top:42%}
+  #view-map .map-chapter:is(.world-claude,.world-systems,.world-tools) .release-sign{top:50%;left:calc(100% + 4px);right:auto;width:88px;transform:translateY(-50%)}
+  #view-map .map-chapter:is(.world-claude,.world-systems,.world-tools) .map-companion{width:min(123px,34vw);height:min(123px,34vw);top:42%}
+}

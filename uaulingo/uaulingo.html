@@ -171,7 +171,10 @@
   @media(max-width:390px){.modal:has(.achievement-share){padding:16px}.achievement-share-actions .btn{flex:1 1 auto}.achievement-share{gap:10px}}
 .implementation-page{--lesson-accent:#00613b;--lesson-hero:#00683e;--lesson-soft:#c9f2d7;--lesson-line:#72bf90;--lesson-dark:#053927}
 .implementation-page[data-theme="ai"]{--lesson-accent:#632298;--lesson-hero:#68249e;--lesson-soft:#ead9fa;--lesson-line:#b994db;--lesson-dark:#321953}
-.schedule-activity-controls{--lesson-accent:#00613b;--lesson-soft:#c9f2d7;--lesson-dark:#053927;display:grid;grid-template-columns:repeat(2,minmax(0,150px));gap:8px;margin-top:7px}
+.schedule-activity-controls{--lesson-accent:#00613b;--lesson-soft:#c9f2d7;--lesson-dark:#053927;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:7px}
+.schedule-activity-controls .implementation-activity-wrap{flex:0 1 150px;max-width:calc((100% - 8px)/2);min-width:0}
+.schedule-xp-deadline{flex:1 1 150px;margin:0;padding:5px 8px;color:var(--lesson-dark);font-size:.8rem;line-height:1.35}
+.schedule-xp-deadline time{font-weight:800}
 .schedule-ai .schedule-activity-controls{--lesson-accent:#632298;--lesson-soft:#ead9fa;--lesson-dark:#321953}
 .schedule-activity-controls .implementation-activity{min-height:50px;padding:6px 8px;gap:6px}
 .schedule-activity-controls .implementation-activity strong{font-size:.84rem}
@@ -225,7 +228,7 @@
 @media(max-width:740px){.implementation-grid{grid-template-columns:1fr}.implementation-xp{grid-template-columns:minmax(0,1fr) 78px}}
 @media(max-width:390px){.implementation-activities{gap:8px}.implementation-activity{padding:7px 8px}.implementation-xp .panel{padding:12px}}
 </style>
-  <link rel="stylesheet" href="uaulingo-map.css?v=514fcbf2935b">
+  <link rel="stylesheet" href="uaulingo-map.css?v=58d17dbf1ba4">
   <link rel="stylesheet" href="uaulingo-student-theme.css">
   <style>
     .challenge-linkedin h2{margin:1.15em 0 .45em;font-size:1.25rem}
@@ -291,12 +294,12 @@
     ['Prompt → Processo','Bosque dos Prompts','prompt','ai','Passe de conversas soltas para processos profissionais com inteligência artificial.','gptina',0],
     ['Transforme qualquer planilha em um Dashboard','Cidade dos Gráficos','dashboard','excel','Organize indicadores e visualizações para apoiar decisões.','excelo',2],
     ['O que você precisa saber sobre ChatGPT','Planalto do Oráculo','chatgpt','ai','Explore recursos e formas de trabalho além de uma conversa simples.','gptina',1],
-    ['Faça seus dados responderem perguntas','Observatório dos Dados','analysis','both','Investigue padrões e cenários com Excel e IA.','excelo',3],
-    ['Claude','Biblioteca da IA','claude','ai','Explore arquivos, projetos, análises e soluções com IA.','gptina',2],
-    ['Automação do Excel','Fábrica das Automações','automation','both','Automatize tratamentos, atualizações e rotinas de planilhas.','excelo',4],
-    ['Criando sistemas completos usando IA','Metrópole dos Sistemas','systems','ai','Construa uma solução funcional com IA como parceira de planejamento.','gptina',3],
-    ['Automatizando processos do dia a dia','Ponte dos Processos','workflow','both','Conecte planilhas, arquivos, tarefas e IA para reduzir repetição.','excelo',5],
-    ['Criando ferramentas personalizadas de IA','Oficina da GPTina','tools','ai','Crie ferramentas de IA para tarefas e contextos específicos.','gptina',4]
+    ['Faça seus dados responderem perguntas','Mina das Perguntas','analysis','both','Investigue padrões e cenários com Excel e IA.','excelo',3],
+    ['Claude','Vila do Work','claude','ai','Explore arquivos, projetos, análises e soluções com IA.','gptina',2],
+    ['Automação do Excel','Usina da Automação','automation','both','Automatize tratamentos, atualizações e rotinas de planilhas.','excelo',4],
+    ['Criando sistemas completos usando IA','Matrix dos Dados','systems','ai','Construa uma solução funcional com IA como parceira de planejamento.','gptina',3],
+    ['Automatizando processos do dia a dia','Fábrica dos Robôs','workflow','both','Conecte planilhas, arquivos, tarefas e IA para reduzir repetição.','excelo',5],
+    ['Criando ferramentas personalizadas de IA','Forja das Rotinas','tools','ai','Crie ferramentas de IA para tarefas e contextos específicos.','gptina',4]
   ];
   roadmap.forEach((entry,index)=>Object.assign(modules[index],{title:entry[0],ecosystem:entry[1],world:entry[2],theme:entry[3],summary:entry[4],guide:entry[5],pose:entry[6],subtitle:entry[4]}));
   modules.length=roadmap.length;
@@ -711,7 +714,7 @@
         '<p class="schedule-description">'+esc(implementationDescriptions[i-1])+'</p><div class="schedule-card-items">'+
         scheduleStep('▶','Detalhes das aulas',locked?lessonLockedMessage(i):'Datas, horários e conteúdo disponível','lesson',i,locked)+
         '<div class="schedule-activity-controls">'+implementationActivity(i,'quiz',m.lessons?.[0],'cronograma')+
-        implementationActivity(i,'challenge',m.lessons?.[0],'cronograma')+'</div></div></article>';
+        implementationActivity(i,'challenge',m.lessons?.[0],'cronograma')+scheduleChallengeDeadline(i,m.challenge)+'</div></div></article>';
     }
     $('#scheduleList').innerHTML=html;
   }
@@ -812,6 +815,16 @@
     if(next&&!Number.isNaN(next.getTime()))return classDay(next)-86400000;
     if(first&&!Number.isNaN(first.getTime()))return classDay(first)+29*86400000;
     return null;
+  }
+  function scheduleChallengeDeadline(index,challenge){
+    const fullXpDay=implementationXpDeadline(index);
+    if(fullXpDay===null)return '';
+    const due=Date.parse(challenge?.due_at);
+    const dueDay=Number.isFinite(due)?classDay(new Date(due)):Infinity;
+    const endsEarlier=dueDay<=fullXpDay;
+    const date=endsEarlier?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(due)):formatImplementationDay(fullXpDay);
+    const datetime=new Date(endsEarlier?due:fullXpDay).toISOString();
+    return '<p class="schedule-xp-deadline">XP integral no desafio até <time datetime="'+(endsEarlier?datetime:datetime.slice(0,10))+'">'+esc(date)+'</time>.</p>';
   }
   function implementationCalendars(lesson,module,index,isPublished){
     const start=lesson.scheduled_at?new Date(lesson.scheduled_at):null;
