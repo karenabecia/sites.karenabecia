@@ -38,11 +38,22 @@
     profissional_uau:{title:'Profissional UAU',theme:'ai',eyebrow:'TRILHA DE ACELERAÇÃO',summary:'Você já trabalha com dados com autonomia. Agora é hora de transformar sua capacidade técnica em reconhecimento, confiança e oportunidades. O foco está em comunicar o impacto das suas entregas e se posicionar profissionalmente.',challenges:['Você entrega bons resultados, mas seu valor nem sempre é percebido.','Sua experiência não aparece quando surgem projetos ou oportunidades.','Você sente que poderia contribuir em decisões maiores.','Falta uma forma consistente de apresentar sua autoridade.','Pessoas com menos domínio técnico às vezes ganham mais destaque.'],courses:['Multiplicador','Excel Money','DashWay'],matrix:{urgent:['Multiplicador','Excel Money','DashWay'],important:['DashBusiness','I.A. com Dados','Gráficos Efeito UAU'],relevant:['Scout for Sheets','OnPower','Conexão Power Query'],extras:['Excel Target','Office 365 Explorer']},expected:'Você mostra suas análises com mais clareza, transforma conhecimento em oportunidades e constrói uma presença profissional compatível com o valor que entrega.'}
   };
   const keys=['produtividade','dashboards','automacao','profissional_uau'];
-  const weights=[
-    [0,1,3,0],[0,0,1,3],[0,1,2,3],[0,0,2,3],
-    [0,1,3,2],[3,3,3,3],[1,1,2,3],[0,1,3,3],
-    [0,1,3,3],[0,2,2,2],[0,1,2,3],[0,1,2,3]
+  // Pontos na ordem: Produtividade, Dashboards, Automações, Profissional UAU.
+  const scoresByAnswer=[
+    [[2,0,1,0],[0,2,0,1],[0,1,0,2],[2,0,1,0]],
+    [[2,0,1,0],[1,1,1,0],[0,2,0,1],[0,1,0,2]],
+    [[2,0,0,0],[0,2,0,1],[0,1,2,0],[0,1,0,2]],
+    [[1,0,2,0],[2,0,1,0],[0,1,2,0],[0,0,1,2]],
+    [[2,0,1,0],[0,2,0,1],[0,0,0,2],[1,0,2,0]],
+    [[1,0,0,2],[0,2,0,1],[0,0,1,2],[0,0,0,2]],
+    [[1,2,0,0],[0,2,0,1],[0,2,1,0],[0,0,0,2]],
+    [[2,0,0,0],[1,0,2,0],[0,0,0,2],[0,1,0,2]],
+    [[2,0,1,0],[0,2,0,1],[0,1,0,2],[0,0,0,2]],
+    [[2,0,0,0],[1,0,2,0],[0,1,2,0],[0,0,2,1]],
+    [[2,0,1,0],[0,2,0,1],[0,0,2,0],[0,0,0,2]],
+    [[2,0,1,0],[0,2,0,1],[0,0,2,1],[0,0,0,2]]
   ];
+  const tieBreakOrder=[3,2,1,0];
   const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const box=()=>document.getElementById('studyContent');
   const context=()=>window.UauStudentContext||{preview:true};
@@ -64,9 +75,12 @@
     </div>`;
   }
   function calculate(answers){
-    const scores=[0,0,0,0];
-    answers.forEach((answer,index)=>{scores[weights[index][answer]]+=(index===4||index>=10)?2:1});
-    return keys[scores.indexOf(Math.max(...scores))];
+    const totals=keys.map(()=>0);
+    answers.forEach((answer,question)=>{
+      scoresByAnswer[question][answer].forEach((points,profile)=>{totals[profile]+=points});
+    });
+    const highest=Math.max(...totals);
+    return keys[tieBreakOrder.find(profile=>totals[profile]===highest)];
   }
   async function load(){
     if(state.loaded||state.loading)return;
