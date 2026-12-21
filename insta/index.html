@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="modo-padrao">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1274,30 +1274,6 @@
 
   </style>
 
-  <script>
-    // Um único HTML: não usa document.write nem páginas inteiras dentro de strings.
-    // A classe no <html> muda apenas o tema e oculta a oferta BLACK26 na data definida.
-    (() => {
-      const DATA_TROCA = Date.parse('2026-12-05T00:00:00-03:00');
-      const INICIO_OFERTA_NATAL = Date.parse('2026-12-16T18:55:00-03:00');
-      const FIM_OFERTA_NATAL = Date.parse('2026-12-19T00:00:00-03:00');
-
-      const aplicarModo = () => {
-        const agora = Date.now();
-        const usarModeloPadrao = agora >= DATA_TROCA;
-        const ofertaNatalNaoIniciada = agora < INICIO_OFERTA_NATAL;
-        const ofertaNatalEncerrada = agora >= FIM_OFERTA_NATAL;
-
-        document.documentElement.classList.toggle('modo-padrao', usarModeloPadrao);
-        document.documentElement.classList.toggle('oferta-natal-nao-iniciada', ofertaNatalNaoIniciada);
-        document.documentElement.classList.toggle('oferta-natal-encerrada', ofertaNatalEncerrada);
-      };
-
-      aplicarModo();
-      // Mantém a página aberta sincronizada com a virada, sem exigir recarregamento.
-      window.setInterval(aplicarModo, 60000);
-    })();
-  </script>
 
 </head>
 <body>
@@ -1318,86 +1294,16 @@
   <main class="main">
 
 
-    <!-- Oferta Especial de Natal — visível de 16/12/2026 às 18:55 até 18/12/2026 às 23:59 -->
-    <section class="natal-offer" aria-label="Oferta especial de Natal do treinamento I.A. com Dados">
-      <div class="natal-offer-inner">
-        <img
-          class="natal-offer-logo"
-          src="https://raw.githubusercontent.com/karenabecia/sites.karenabecia/main/imagens/logo-escuro/ia-com-dados.png"
-          alt="I.A. com Dados"
-          width="180"
-          height="180"
-        />
-
-        <div class="natal-offer-badge">Oferta especial de Natal</div>
-
-        <h2 class="natal-offer-title">Quanto você vai pagar</h2>
-        <p class="natal-offer-desc">Um treinamento prático com presentes para ampliar sua experiência.</p>
-
-        <ul class="natal-offer-list">
-          <li><span class="natal-check">✓</span><span>Treinamento completo I.A. com Dados</span></li>
-          <li><span class="natal-check">✓</span><span>Bônus: treinamento exclusivo de Muse</span></li>
-          <li><span class="natal-check">✓</span><span>Para as 50 primeiras compras: 1 ingresso para o DashDay presencial</span></li>
-        </ul>
-
-        <div class="natal-price-box">
-          <div class="natal-price-from">De <s>R$ 697,00</s> por</div>
-          <div class="natal-price">R$ 297,00</div>
-          <div class="natal-discount">57% de desconto</div>
-        </div>
-
-        <div class="natal-cta-visual">Garantir minha oferta</div>
+    <div class="card">
+      <div class="card-body">
+        <p class="card-label">Escola Karen Abecia</p>
+        <p class="card-desc">Conheça a Escola e encontre o treinamento para o seu próximo passo.</p>
+        <p><a class="btn btn-orange" href="https://karenabecia.com.br/">Visitar o site da Escola</a></p>
+        <a class="btn btn-claude" href="https://karenabecia.com.br/treinamentos/">Ver treinamentos</a>
       </div>
-    </section>
+    </div>
 
-        <!-- 1. BLACK26 — oferta liberada -->
-    <a
-      class="black26-card"
-      href="https://sites.karenabecia.com.br/black26/vendas"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Conheça a oferta da BLACK26"
-    >
-      <div class="black26-card-inner">
-        <div class="black26-grid" aria-hidden="true"></div>
-
-        <div class="black26-sales-content">
-          <div class="black26-sales-media">
-            <img
-              class="black26-sales-banner"
-              src="https://sites.karenabecia.com.br/black26/banner_vendas.png"
-              alt="Oferta BLACK26"
-            />
-
-            <div class="black26-sales-message">
-              <p>
-                Você nunca mais vai pagar nada por treinamentos de
-                <strong>Excel</strong>, <strong>Inteligência Artificial</strong> e
-                <strong>Power BI</strong>
-              </p>
-            </div>
-          </div>
-
-          <div class="black26-sales-footer">
-            <span class="black26-sales-button">
-              Conheça a oferta BLACK26
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M5 12h14m-6-6 6 6-6 6"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </span>
-          </div>
-        </div>
-      </div>
-    </a>
-
-
-    <!-- 2. Implementação Claude — próxima turma -->
+    <!-- 2. Implementação de Claude — próxima turma -->
     <div class="card card-claude">
       <div class="card-body">
         <div class="card-icon-row">
@@ -1407,20 +1313,20 @@
               alt="Claude"
             />
           </div>
-          <p class="card-label">Implementação Claude — Próxima Turma</p>
+          <p class="card-label">Implementação de Claude — Próxima Turma</p>
         </div>
 
         <p class="card-desc">
-          Conheça os detalhes da próxima turma de Implementação Claude e veja como participar.
+          Conheça o programa e entre na lista de espera da próxima turma.
         </p>
 
         <a
           class="btn btn-claude"
-          href="https://sites.karenabecia.com.br/implementacao-claude/"
+          href="https://karenabecia.com.br/implementacao-claude/"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Ver detalhes da próxima turma
+          Conhecer a próxima turma
         </a>
       </div>
     </div>
@@ -1437,19 +1343,9 @@
           </div>
           <p class="card-label">Treinamento In Company</p>
         </div>
-        <p class="card-desc">Quer capacitar seu time em análise de dados? Fale com nossa equipe e entenda como estruturar isso na sua empresa.</p>
-        <a
-          class="btn btn-green"
-          href="https://wa.me/5511963269007?text=Ol%C3%A1%2C%20vim%20do%20Instagram%20e%20gostaria%20de%20informa%C3%A7%C3%B5es%20para%20treinamento%20na%20minha%20empresa."
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <!-- WhatsApp icon -->
-          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path fill="#ffffff" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
-            <path fill="#ffffff" d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.657 1.438 5.168L2 22l4.975-1.405A9.956 9.956 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.943 7.943 0 01-4.031-1.1l-.29-.172-2.952.834.802-2.878-.19-.296A7.963 7.963 0 014 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8z"/>
-          </svg>
-          Falar com a equipe
+        <p class="card-desc">Conheça as opções de treinamento sob medida para a sua equipe.</p>
+        <a class="btn btn-green" href="https://karenabecia.com.br/incompany/">
+          Conhecer os treinamentos In Company
         </a>
       </div>
     </div>
@@ -1500,7 +1396,7 @@
         <p class="card-desc">Toda quinta-feira às 20h tem live ao vivo no meu canal. É o melhor momento para aprender na prática, evoluir junto e o melhor GRÁTIS.</p>
         <a
           class="btn btn-red"
-          href="https://www.youtube.com/c/KarenAbecia/live"
+          href="https://www.youtube.com/@KarenAbecia/streams"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -1523,7 +1419,7 @@
       <!-- YouTube -->
       <a
         class="social-btn"
-        href="https://www.youtube.com/c/KarenAbecia/live"
+        href="https://www.youtube.com/@KarenAbecia"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="YouTube Karen Abecia"
