@@ -118,7 +118,7 @@ function updateMapTable() {
   }
 }
 function renderHome() {
-  app.innerHTML = `<div class="page"><header class="topbar">${brand()}<button id="logout" class="btn flat small">Sair</button></header><div class="heading-row"><div><h1>Mapas mentais</h1><p class="muted">Organize ideias e trabalhe junto com a equipe.</p></div><button id="new-map" class="btn primary">＋ Novo mapa</button></div><div class="filters card"><input id="search" class="input search" type="search" placeholder="Buscar mapa ou criador" value="${esc(state.search)}" aria-label="Buscar mapas"><label class="check"><input id="mine" type="checkbox" ${state.mine?'checked':''}> Apenas meus mapas</label></div><div class="card table-wrap"><table class="maps-table"><thead><tr><th aria-sort="none"><button id="sort-name" class="sort-button" type="button">Nome do mapa <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th>Quem criou</th><th>Link público</th><th aria-sort="none"><button id="sort-updated" class="sort-button" type="button">Última edição <span class="sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead><tbody id="maps-body"></tbody></table><div id="empty-maps" class="empty" hidden>Nenhum mapa encontrado.</div></div></div>`;
+  app.innerHTML = `<div class="page"><header class="topbar">${brand()}<button id="logout" class="btn small">Sair</button></header><div class="heading-row"><div><h1>Mapas mentais</h1><p class="muted">Organize ideias e trabalhe junto com a equipe.</p></div><button id="new-map" class="btn primary">＋ Novo mapa</button></div><div class="filters card"><input id="search" class="input search" type="search" placeholder="Buscar mapa ou criador" value="${esc(state.search)}" aria-label="Buscar mapas"><label class="check"><input id="mine" type="checkbox" ${state.mine?'checked':''}> Apenas meus mapas</label></div><div class="card table-wrap"><table class="maps-table"><thead><tr><th aria-sort="none"><button id="sort-name" class="sort-button" type="button">Nome do mapa <span class="sort-arrow" aria-hidden="true">↕</span></button></th><th>Quem criou</th><th>Link público</th><th aria-sort="none"><button id="sort-updated" class="sort-button" type="button">Última edição <span class="sort-arrow" aria-hidden="true">↕</span></button></th></tr></thead><tbody id="maps-body"></tbody></table><div id="empty-maps" class="empty" hidden>Nenhum mapa encontrado.</div></div></div>`;
   document.querySelector('.page').insertAdjacentHTML('beforeend',footerMarkup());
   const creatorHeader=document.querySelectorAll('.maps-table thead th')[1];creatorHeader.setAttribute('aria-sort','none');creatorHeader.innerHTML='<button id="sort-creator" class="sort-button" type="button">Quem criou <span class="sort-arrow" aria-hidden="true">↕</span></button>';
   const pager=document.createElement('div');pager.id='maps-pagination';pager.className='pagination';pager.innerHTML='<button id="page-prev" class="btn small" type="button">← Anterior</button><span id="page-info" class="muted tiny"></span><button id="page-next" class="btn small" type="button">Próxima →</button>';document.querySelector('.table-wrap').after(pager);
@@ -281,10 +281,10 @@ function finishCardDrag(e){
   if(drag.dragging){ignoreCardClick=true;setTimeout(()=>ignoreCardClick=false,0);if(drag.targetId)moveNode(drag.id,drag.targetId,e.clientX);}
 }
 function toggleCollapse(id,side) {
-  const n=node(id);if(!n||state.readonly)return;
+  const n=node(id);if(!n)return;
   if(!n.parentId){const key=`collapsed${side[0].toUpperCase()+side.slice(1)}`;n[key]=!n[key];}
   else n.collapsed=!n.collapsed;
-  state.selected=id;renderEditor();markDirty();
+  state.selected=id;renderEditor();if(!state.readonly)markDirty();
 }
 function showNodeInfo(id) {
   const existing=document.getElementById('node-info-popover');
@@ -518,4 +518,3 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();deleteNode();
 });
 navigate().catch(error=>{renderLogin(error.message);});
-
