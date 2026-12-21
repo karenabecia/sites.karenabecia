@@ -2,18 +2,21 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Implementação Claude | Abrindo página</title>
-  <script src="config-virada.js"></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Implementação de Claude | Escola Karen Abecia</title>
+  <link rel="canonical" href="https://karenabecia.com.br/implementacao-claude/">
+  <meta http-equiv="refresh" content="0; url=https://karenabecia.com.br/implementacao-claude/">
   <script>
-    // A data de virada fica somente em config-virada.js.
-    const virada = new Date(window.CLAUDE_VIRADA.em).getTime();
-    const arquivo = Date.now() >= virada ? window.CLAUDE_VIRADA.espera : window.CLAUDE_VIRADA.vendas;
-    const destino = new URL(arquivo + window.location.search + window.location.hash, window.location.href);
-    window.location.replace(destino.href);
+    const destination = new URL("https://karenabecia.com.br/implementacao-claude/");
+    for (const [key, value] of new URLSearchParams(window.location.search)) {
+      if (/^(utm_[a-z0-9_]+|gclid|fbclid|msclkid)$/i.test(key)) {
+        destination.searchParams.append(key, value);
+      }
+    }
+    window.location.replace(destination.href);
   </script>
 </head>
 <body>
-  <p>Abrindo a página da Implementação Claude. <a href="pagina-vendas.html">Acessar a página de vendas</a>.</p>
+  <main><h1>Implementação de Claude</h1><p><a href="https://karenabecia.com.br/implementacao-claude/">Continuar para o site da Escola</a></p></main>
 </body>
 </html>
