@@ -2,7 +2,7 @@ const cfg = window.MAPAS_CONFIG;
 const app = document.getElementById('app');
 const saved = JSON.parse(localStorage.getItem('mapas_session') || 'null');
 const state = { session: saved, user: null, member: null, maps: [], map: null, selected: null, view: 'map', zoom: 1, panX: 0, panY: 0, search: '', sort: 'updated_desc', page: 1, mine: false, saving: false, dirty: false, conflict: false, readonly: false };
-let saveTimer, toastTimer, pointer, cardDrag, ignoreCardClick=false;
+let saveTimer, syncTimer, syncBusy=false, toastTimer, pointer, cardDrag, ignoreCardClick=false;
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(message) { const el = document.getElementById('toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200); }
@@ -51,6 +51,7 @@ async function loadIdentity() {
   }
 }
 async function logout() {
+  stopMapSync();
   try { await request('/auth/v1/logout',{method:'POST'}); } catch { /* local logout still applies */ }
   saveSession(null); state.user = null; state.member = null; hash('login'); renderLogin();
 }
@@ -143,6 +144,7 @@ async function createMap() {
   catch(error) { toast(error.message); }
 }
 async function openMap(id, readonly=false) {
+  stopMapSync();
   app.innerHTML = '<div class="loading">Carregando mapa…</div>';
   try {
     if (readonly) {
@@ -157,10 +159,39 @@ async function openMap(id, readonly=false) {
     }
     state.readonly = readonly; state.selected = null; state.view = 'map'; state.zoom = 1; state.panX = 0; state.panY = 0; state.dirty = false; state.conflict = false;
     let paletteUpdated=false;for(const item of state.map.content?.nodes||[]){if(item.color?.toLowerCase()==='#fbf8cc'){item.color='#fff675';paletteUpdated=true;}}
-    renderEditor(); fitMap();if(paletteUpdated&&!readonly)markDirty();
+    renderEditor(); fitMap();if(paletteUpdated&&!readonly)markDirty();startMapSync();
   } catch(error) { app.innerHTML = `<div class="page"><p class="error">${esc(error.message)}</p><a href="#/home">Voltar</a></div>`; }
 }
 function nodes() { return state.map?.content?.nodes || []; }
+function stopMapSync() { clearInterval(syncTimer); syncTimer = null; }
+function startMapSync() { stopMapSync(); syncTimer = setInterval(checkMapUpdates, 5000); }
+async function checkMapUpdates() {
+  if(syncBusy || !state.map || state.conflict || !['map','public'].includes(route().kind)) return;
+  const id=state.map.id, readonly=state.readonly;
+  syncBusy=true;
+  try {
+    const latest=readonly
+      ? await request('/rest/v1/rpc/public_map',{method:'POST',schema:true,auth:false,body:{share_token:route().id}})
+      : (await request(`/rest/v1/maps?select=*&id=eq.${encodeURIComponent(id)}`,{schema:true}))[0];
+    if(!latest || state.map?.id!==id || state.readonly!==readonly || !['map','public'].includes(route().kind)) return;
+    const changed=readonly ? latest.updated_at!==state.map.updated_at : latest.version>state.map.version;
+    if(!changed) return;
+    const active=document.activeElement, field={ 'topic-title':'title', 'topic-link':'link', 'topic-assignee':'assignee', 'topic-description':'description' }[active?.id];
+    const editing=Boolean(document.querySelector('#inline-topic-editor,#outline-inline-editor')) || (active?.id==='map-title' && active.value!==state.map.title) || (field && active.value!==String(node(state.selected)?.[field]||''));
+    if(editing && !state.dirty) return;
+    if(state.dirty || state.saving) {
+      if(!readonly){state.conflict=true;clearTimeout(saveTimer);const label=document.getElementById('save-state');if(label)label.textContent='Conflito · recarregue';toast('Outro colega atualizou o mapa. Copie suas alterações antes de recarregar.');}
+      return;
+    }
+    const selected=state.selected;
+    state.map=latest;
+    state.selected=latest.content?.nodes?.some(n=>n.id===selected)?selected:null;
+    renderEditor();
+    if(state.view==='map') fitMap();
+    toast('Mapa atualizado pela equipe.');
+  } catch(error) { /* Uma falha temporária de rede não interrompe a edição. */ }
+  finally { syncBusy=false; }
+}
 function node(id) { return nodes().find(n => n.id === id); }
 function childNodes(id) { return nodes().filter(n => n.parentId === id); }
 function select(id) { const active=document.activeElement;if(active&&['INPUT','TEXTAREA'].includes(active.tagName))active.blur();if(state.selected===id)return;state.selected = id; renderEditor(); }
@@ -497,7 +528,7 @@ function exportOutlinePng(){
 }
 async function navigate(){
   if(state.conflict && !state.readonly && state.map && !confirm('Há alterações sem salvar devido a um conflito. Sair deste mapa?')) { history.replaceState(null,'',`#/map/${state.map.id}`); return; }
-  clearTimeout(saveTimer); if(state.dirty&&!state.readonly) await saveMap();
+  stopMapSync(); clearTimeout(saveTimer); if(state.dirty&&!state.readonly) await saveMap();
   if(state.conflict && !state.readonly && state.map && !confirm('Outro colega alterou este mapa. Suas alterações não foram salvas. Sair?')) { history.replaceState(null,'',`#/map/${state.map.id}`); return; }
   if(location.hash.includes('access_token=')){renderReset();return;}
   const {kind,id}=route();
